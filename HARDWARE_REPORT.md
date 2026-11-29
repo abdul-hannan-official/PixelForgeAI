@@ -89,3 +89,27 @@ Verified inside `.venv` (`Python 3.12.10`) using `scripts/check_env.py`, `pip ch
   - Peak VRAM: **563.8 MB**
   - Checkpoint save, reload on CUDA, and DDIM sampling verified.
 
+### 2026-11-29/30 — Phase 3 & 4 real model download & GTX 1050 GPU benchmark
+
+Downloaded and SHA-256 + `safetensors` verified into `D:\PixelForgeData\models\hf`:
+- `sd15` (`stable-diffusion-v1-5/stable-diffusion-v1-5` fp16): **2,035.3 MiB** (13 files, 3 safetensors, 3 SHA-256 verified)
+- `lcm_lora_sd15` (`latent-consistency/lcm-lora-sdv1-5`): **128.4 MiB** (1 file, 1 SHA-256 verified)
+- `taesd` (`madebyollin/taesd`): **9.3 MiB** (2 files, 1 SHA-256 verified)
+
+Measured on **NVIDIA GeForce GTX 1050 (4 GB VRAM, driver 472.19, torch 2.7.1+cu118)** via `scripts/benchmark.py` (warm pipeline load: **8.48 s**; **zero OOMs**, **zero warnings**):
+
+| Workload (512×512) | Profile | Total time | Speed | Peak VRAM |
+|---|---|---:|---:|---:|
+| Text-to-image (20 steps, DPM++ 2M Karras) | `low_vram` | **48.14 s** | 2.41 s/step | **2.08 GB** |
+| Text-to-image Fast / LCM-LoRA (6 steps) | `low_vram` | **15.56 s** | 2.59 s/step | **2.21 GB** |
+| Text-to-image Fast / LCM + TAESD (6 steps) | `low_vram` | **13.82 s** | 2.30 s/step | **2.21 GB** |
+| Image-to-image (15 steps, strength 0.6 → 9 steps) | `low_vram` | **19.08 s** | 2.12 s/step | **2.08 GB** |
+| Inpainting Fast / LCM (6 steps, strength 0.85 → 5 steps) | `low_vram` | **15.72 s** | 3.14 s/step | **2.21 GB** |
+| Text-to-image Fast / LCM (6 steps, full GPU) | `balanced` | **13.11 s** | 2.19 s/step | **2.72 GB** |
+
+Key engineering findings verified on hardware:
+- `cls.from_pipe(self.base)` without `dtype=torch.float16` silently upcasts shared SD 1.5 weights to `float32` (3.54 GB UNet), causing OOM on 4 GB cards; passing `dtype=self.dtype` keeps all modes strictly `float16` (~2.08–2.21 GB peak VRAM).
+- Adding a strict VAE pre-offload hook before UNet denoising ensures `img2img` and `inpaint` stay at 2.08–2.21 GB peak VRAM in `low_vram`.
+- `balanced` mode (entire SD 1.5 fp16 pipeline resident on GPU) fits in 4 GB VRAM at 512×512 (**2.72 GB peak**) and is ~15% faster than `low_vram`; `low_vram` remains the safest default for larger sizes or simultaneous desktop usage.
+
+

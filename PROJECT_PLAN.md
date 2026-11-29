@@ -160,8 +160,8 @@ down one profile and retries once.
 |---|---|---|---|
 | 1 | Hardware audit, `HARDWARE_REPORT.md`, `PROJECT_PLAN.md` | ✅ Complete | Audited Windows, GTX 1050 (4 GB, driver 472.19), disk, RAM, Python 3.12 |
 | 2 | `.venv`, pinned `requirements.txt`, `scripts/check_env.py`, Git repo | ✅ Complete | `check_env.py` ALL CHECKS PASSED; `pip check` clean; CUDA `sm_61` + fp16 verified; 11/11 unit tests pass |
-| 3 | Model catalog & manager + verified download of primary model | 🔄 Manager verified; awaiting download approval | Metadata verified on HF Hub; resumability, progress & SHA-256/safetensors integrity tested via mocks (16/16 pytest pass); **no weights downloaded yet** |
-| 4 | Generation backend (`pixelforge/engine/`) + GPU benchmark | ⏳ Code written, awaiting Phase 3 model | Backend written & scheduler/helper tests pass; real SD 1.5 GPU T2I/I2I benchmark pending Phase 3 download |
+| 3 | Model catalog & manager + verified download of primary model | ✅ Complete | `sd15`, `lcm_lora_sd15`, `taesd` downloaded to `D:\PixelForgeData\models\hf` (2.12 GiB) and passed full SHA-256 + `safetensors` integrity checks |
+| 4 | Generation backend (`pixelforge/engine/`) + GPU benchmark | ✅ Complete | All 6 modes (T2I, LCM Fast, TAESD, I2I, Inpaint, Balanced) verified on GTX 1050 via `scripts/benchmark.py` (2.08–2.72 GB peak VRAM, 13–48 s/image, zero OOMs) |
 | 5 | Gradio GUI (`app.py`, `pixelforge/ui/`) | ⬜ Not started | App launches; generate from UI end-to-end |
 | 6 | From-scratch DDPM (`pixelforge/training/scratch/`) | 🔄 Code & smoke tests done; full GPU run & docs pending | Core code + unit tests + 40-step GPU fp16 smoke test (0.29 s/step, 564 MB VRAM) passed; full learning run & `docs/scratch_training.md` remaining |
 | 7 | LoRA fine-tuning (`pixelforge/training/lora/`) | ⬜ Not started | Short training run completes; LoRA loads and changes output |

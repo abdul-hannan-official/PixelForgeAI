@@ -23,7 +23,7 @@ from PIL import Image
 
 from ..device import free_memory, next_lower_profile, resolve_profile
 from ..models import catalog, manager
-from .memory import apply_profile
+from .memory import apply_profile, detach_hooks, move_to_cpu
 from .schedulers import make_scheduler
 
 MAX_SEED = 2**32 - 1
@@ -88,6 +88,7 @@ class Generator:
         self.dtype = self._dtype_for(self.profile)
         self.base = None
         self.model_key: str | None = None
+        self._base_scheduler_config: dict | None = None
         self._pipes: dict[str, object] = {}
         self._hooked = None  # pipeline that currently carries offload hooks
         self._vae_full = None
@@ -124,7 +125,7 @@ class Generator:
             self.unload()
             from diffusers import StableDiffusionPipeline
 
-            common = dict(torch_dtype=self.dtype, safety_checker=None,
+            common = dict(dtype=self.dtype, safety_checker=None,
                           requires_safety_checker=False, local_files_only=True)
             if model_key.startswith("file:"):
                 f = manager.PATHS.imported / model_key[5:]
@@ -141,6 +142,7 @@ class Generator:
                 pipe = cls.from_pretrained(str(manager.local_path(model_key)), **kw)
             pipe.set_progress_bar_config(disable=True)
             self.base = pipe
+            self._base_scheduler_config = dict(pipe.scheduler.config)
             self._vae_full = pipe.vae
             self.model_key = model_key
             self._pipes = {"base": pipe}
@@ -160,11 +162,14 @@ class Generator:
 
     def _detach(self) -> None:
         if self._hooked is not None:
-            try:
-                self._hooked.remove_all_hooks()
-            except Exception:
-                pass
+            detach_hooks(self._hooked)
             self._hooked = None
+        if self.base is not None:
+            detach_hooks(self.base)
+            move_to_cpu(self.base)
+        for p in self._pipes.values():
+            if p is not self.base:
+                detach_hooks(p)
 
     def _activate(self, pipe) -> None:
         if self._hooked is pipe:
@@ -193,7 +198,7 @@ class Generator:
             else:
                 from diffusers import StableDiffusionImg2ImgPipeline as cls
             self._detach()  # from_pipe must not copy live offload hooks
-            p = cls.from_pipe(self.base)
+            p = cls.from_pipe(self.base, dtype=self.dtype)
             p.set_progress_bar_config(disable=True)
             self._pipes[mode] = p
         return self._pipes[mode]
@@ -228,7 +233,7 @@ class Generator:
         if tiny and self._vae_tiny is None:
             from diffusers import AutoencoderTiny
             self._vae_tiny = AutoencoderTiny.from_pretrained(
-                str(manager.local_path("taesd")), torch_dtype=self.dtype,
+                str(manager.local_path("taesd")), dtype=self.dtype,
                 local_files_only=True)
         new_vae = self._vae_tiny if tiny else self._vae_full
         self._detach()
@@ -273,8 +278,8 @@ class Generator:
         pipe = self._pipe_for(req.mode)
         self._activate(pipe)
 
-        pipe.scheduler = make_scheduler("LCM" if fast else req.sampler,
-                                        self.base.scheduler.config)
+        base_sched_cfg = self._base_scheduler_config or self.base.scheduler.config
+        pipe.scheduler = make_scheduler("LCM" if fast else req.sampler, base_sched_cfg)
         steps = max(1, int(req.steps))
         guidance = float(req.guidance)
         if fast:

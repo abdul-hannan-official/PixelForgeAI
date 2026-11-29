@@ -426,10 +426,19 @@ def disk_usage_gb(key: str) -> float:
     repo_dir = _repo_cache_dir(catalog.get(key))
     if not repo_dir.exists():
         return 0.0
-    blobs = repo_dir / "blobs"
-    if not blobs.is_dir():
-        return 0.0
-    return sum(f.stat().st_size for f in blobs.glob("*") if f.is_file()) / 1024**3
+    total = 0
+    seen_real: set[Path] = set()
+    for sub in ("blobs", "snapshots"):
+        d = repo_dir / sub
+        if not d.is_dir():
+            continue
+        for f in d.rglob("*"):
+            if f.is_file():
+                real = f.resolve()
+                if real not in seen_real:
+                    seen_real.add(real)
+                    total += real.stat().st_size
+    return total / 1024**3
 
 
 # ---------------------------------------------------------------- imports ---
