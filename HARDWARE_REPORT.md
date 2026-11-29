@@ -112,4 +112,17 @@ Key engineering findings verified on hardware:
 - Adding a strict VAE pre-offload hook before UNet denoising ensures `img2img` and `inpaint` stay at 2.08–2.21 GB peak VRAM in `low_vram`.
 - `balanced` mode (entire SD 1.5 fp16 pipeline resident on GPU) fits in 4 GB VRAM at 512×512 (**2.72 GB peak**) and is ~15% faster than `low_vram`; `low_vram` remains the safest default for larger sizes or simultaneous desktop usage.
 
+### 2026-11-30 — Phase 5, 6 & 7 live GPU verification
+
+- **Phase 5 (Gradio 6.32 UI end-to-end):** Launched locally (`HTTP 200`, 40 endpoints, zero Gradio warnings), executed live `/_run_generate` request via `gradio_client` (512×512, Fast Mode + TAESD, 4 steps) → **13.8 s**, **2.21 GB peak VRAM**, saved to `D:\PixelForgeData\outputs\2026-11-30`, closed cleanly.
+- **Phase 6 (From-scratch DDPM GPU training + resume):** `shapes_demo` (`tiny` 3.65M UNet, 32×32, 600 synthetic images, cosine schedule, batch 32, fp16 AMP):
+  - **0.215 s/step**, **563.8 MB peak VRAM**
+  - Loss: `0.6570` (step 100) → `0.0970` (step 200) → `0.0291` (step 600) → resumed from `ckpt_step0000600.pt` → **`0.0208`** (step 800).
+- **Phase 7 (SD 1.5 LoRA fine-tuning on GTX 1050, cached latents/CLIP + frozen fp16 UNet + gradient checkpointing, rank 4, 0.80M trainable params / 9.1 MB):**
+  - **384×384** (`grad_accum=2`, 12 steps): **3.06 s/step**, **2,163.6 MB (2.11 GB) peak VRAM**, loss `0.0102 → 0.0051`.
+  - **LoRA inference verification:** loaded trained `.safetensors` into `Generator` alongside LCM-LoRA; verified `mean_abs_pixel_diff = 23.27` vs base model (same seed & prompt).
+  - **512×512** (`grad_accum=1`, 3-step probe): **3.13 s/step**, **2,199.3 MB (2.15 GB) peak VRAM** — fits comfortably in 4 GB VRAM with ~1.8 GB headroom!
+- **Disk after Phase 3–7:** `C:` **21.0 GB free**, `D:` **95.77 GB free** (`sd15`: 1.99 GiB, `lcm_lora_sd15`: 0.13 GiB, `taesd`: 0.01 GiB).
+
+
 

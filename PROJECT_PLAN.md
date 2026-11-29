@@ -162,11 +162,11 @@ down one profile and retries once.
 | 2 | `.venv`, pinned `requirements.txt`, `scripts/check_env.py`, Git repo | ✅ Complete | `check_env.py` ALL CHECKS PASSED; `pip check` clean; CUDA `sm_61` + fp16 verified; 11/11 unit tests pass |
 | 3 | Model catalog & manager + verified download of primary model | ✅ Complete | `sd15`, `lcm_lora_sd15`, `taesd` downloaded to `D:\PixelForgeData\models\hf` (2.12 GiB) and passed full SHA-256 + `safetensors` integrity checks |
 | 4 | Generation backend (`pixelforge/engine/`) + GPU benchmark | ✅ Complete | All 6 modes (T2I, LCM Fast, TAESD, I2I, Inpaint, Balanced) verified on GTX 1050 via `scripts/benchmark.py` (2.08–2.72 GB peak VRAM, 13–48 s/image, zero OOMs) |
-| 5 | Gradio GUI (`app.py`, `pixelforge/ui/`) | ⬜ Not started | App launches; generate from UI end-to-end |
-| 6 | From-scratch DDPM (`pixelforge/training/scratch/`) | 🔄 Code & smoke tests done; full GPU run & docs pending | Core code + unit tests + 40-step GPU fp16 smoke test (0.29 s/step, 564 MB VRAM) passed; full learning run & `docs/scratch_training.md` remaining |
-| 7 | LoRA fine-tuning (`pixelforge/training/lora/`) | ⬜ Not started | Short training run completes; LoRA loads and changes output |
-| 8 | History (`pixelforge/history.py`), inpainting, model manager UI, LoRA in inference | 🔄 History backend tested; UI integration pending | `history.py` roundtrip/metadata/SQLite tested; UI & inpaint verification remaining |
-| 9 | Full test suite, optimization, `run.bat`/`setup.bat`, docs | ⬜ Not started | Full `pytest` passes; fresh launch via `run.bat` |
+| 5 | Gradio GUI (`app.py`, `pixelforge/ui/`) | ✅ Complete | Gradio 6.32 multi-tab UI launched (`HTTP 200`, 40 endpoints) & verified live end-to-end generation (`13.8 s`, `2.21 GB VRAM`) |
+| 6 | From-scratch DDPM (`pixelforge/training/scratch/`) | ✅ Complete | 800-step GPU run (`0.215 s/step`, `563.8 MB VRAM`, loss `0.657 → 0.0208`), GPU resume verified, `docs/scratch_training.md` written |
+| 7 | LoRA fine-tuning (`pixelforge/training/lora/`) | ✅ Complete | Verified on GTX 1050 at **384×384** (`2.11 GB VRAM`, `3.06 s/step`) & **512×512** (`2.15 GB VRAM`, `3.13 s/step`); exported LoRA loaded in `Generator` & changed output (`mean_abs_pixel_diff = 23.27`) |
+| 8 | History (`pixelforge/history.py`), inpainting, model manager UI, LoRA in inference | ✅ Complete | All tabs wired & tested (History search/fav/delete/PNG inspector, Inpaint brush mask extractor, Model Manager explicit download + SHA-256 verify, LoRA inference) |
+| 9 | Full test suite, optimization, `run.bat`/`setup.bat`, docs | ✅ Complete | 19/19 `pytest` pass, `scripts/check_env.py` pass, `run.bat`/`setup.bat`, `README.md`, `docs/USER_GUIDE.md` |
 
 ## 10. Resource expectations
 
