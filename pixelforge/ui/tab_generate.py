@@ -1,4 +1,4 @@
-"""Generate Studio tab: Text-to-Image, Image-to-Image, and Inpainting."""
+"""Generate Workspace tab: Text-to-Image, Image-to-Image, and Inpainting."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -12,6 +12,7 @@ from ..engine.generator import Cancelled, GenerationRequest, snap8
 from ..engine.schedulers import SAMPLER_NAMES
 from ..models import manager
 from .state import AppState
+from .theme import section_header
 
 ASPECT_PRESETS = {
     "Square 512×512 (recommended)": (512, 512),
@@ -23,10 +24,10 @@ ASPECT_PRESETS = {
 }
 
 STARTER_PROMPTS = [
-    ("Cozy cabin", "a cozy wooden cabin in a snowy pine forest at golden sunset, oil painting, warm light"),
-    ("Cyberpunk street", "a neon cyberpunk alley in the rain at night, glowing reflections, cinematic lighting"),
-    ("Watercolor botanical", "a delicate watercolor illustration of wildflowers and a glass teapot on linen"),
-    ("Studio product", "minimalist ceramic coffee mug on a sunlit oak desk, soft shadows, studio photography"),
+    ("Cozy Cabin", "a cozy wooden cabin in a snowy pine forest at golden sunset, oil painting, warm light"),
+    ("Cyberpunk", "a neon cyberpunk alley in the rain at night, glowing reflections, cinematic lighting"),
+    ("Watercolor", "a delicate watercolor illustration of wildflowers and a glass teapot on linen"),
+    ("Product Studio", "minimalist ceramic coffee mug on a sunlit oak desk, soft shadows, studio photography"),
 ]
 
 
@@ -72,9 +73,11 @@ def build_generate_tab(state: AppState) -> dict:
     models = _model_choices()
     default_model = SETTINGS.default_model if any(k == SETTINGS.default_model for _, k in models) else models[0][1]
 
-    with gr.Row():
-        # ---- Left column: prompts & controls ----
-        with gr.Column(scale=5):
+    with gr.Row(equal_height=False):
+        # ---- Left studio control panel ----
+        with gr.Column(scale=5, elem_classes=["pf-panel"]):
+            gr.HTML(section_header("Generate Workspace", "Prompt, adapters, and GTX 1050-safe sampling controls", "Local GPU"))
+
             mode = gr.Radio(
                 choices=[("Text to Image", "txt2img"), ("Image to Image", "img2img"), ("Inpaint", "inpaint")],
                 value="txt2img",
@@ -82,28 +85,28 @@ def build_generate_tab(state: AppState) -> dict:
             )
             prompt = gr.Textbox(
                 label="Prompt",
-                placeholder="Describe what you want to create...",
+                placeholder="Describe your scene, lighting, composition, and style...",
                 lines=3,
             )
             negative = gr.Textbox(
-                label="Negative Prompt (what to avoid)",
+                label="Negative Prompt",
                 value="blurry, low quality, distorted, watermark, text",
                 lines=2,
             )
-            with gr.Row():
+            with gr.Row(elem_classes=["pf-chip"]):
                 for label, text in STARTER_PROMPTS:
-                    gr.Button(label, size="sm", variant="secondary").click(
+                    gr.Button(f"+ {label}", size="sm", variant="secondary").click(
                         lambda t=text: t, outputs=[prompt]
                     )
 
             init_img = gr.Image(
-                label="Input Image (for Image-to-Image)",
+                label="Input Image (Image-to-Image)",
                 type="pil",
                 visible=False,
                 height=260,
             )
             inpaint_editor = gr.ImageEditor(
-                label="Inpaint Canvas (upload image and paint over the region to regenerate)",
+                label="Inpaint Canvas (upload an image and paint white over the area to regenerate)",
                 type="pil",
                 visible=False,
                 height=320,
@@ -116,27 +119,26 @@ def build_generate_tab(state: AppState) -> dict:
                 visible=False,
             )
 
-            with gr.Row():
-                model_dd = gr.Dropdown(choices=models, value=default_model, label="Base Model", scale=4)
-                refresh_btn = gr.Button("↻ Refresh", size="sm", scale=1)
+            with gr.Accordion("Model, LoRA & Speed Accelerators", open=True):
+                with gr.Row(elem_classes=["pf-align-row"]):
+                    model_dd = gr.Dropdown(choices=models, value=default_model, label="Base Model", scale=4)
+                    refresh_btn = gr.Button("↻ Refresh", size="sm", scale=1)
+                with gr.Row():
+                    lora_dd = gr.Dropdown(choices=_lora_choices(), value="", label="LoRA Adapter", scale=3)
+                    lora_weight = gr.Slider(0.0, 1.5, value=0.8, step=0.05, label="LoRA Strength", scale=2)
+                with gr.Row():
+                    fast_mode = gr.Checkbox(
+                        label="Fast Mode (LCM-LoRA, 4–8 steps)",
+                        value=False,
+                        info="~15 s on GTX 1050 (3–4× faster).",
+                    )
+                    tiny_vae = gr.Checkbox(
+                        label="Tiny VAE (TAESD)",
+                        value=False,
+                        info="Faster decode; slightly softer detail.",
+                    )
 
-            with gr.Row():
-                lora_dd = gr.Dropdown(choices=_lora_choices(), value="", label="LoRA Adapter (optional)", scale=3)
-                lora_weight = gr.Slider(0.0, 1.5, value=0.8, step=0.05, label="LoRA Strength", scale=2)
-
-            with gr.Row():
-                fast_mode = gr.Checkbox(
-                    label="Fast Mode (LCM-LoRA, 4–8 steps)",
-                    value=False,
-                    info="3–4× faster (~15 s on GTX 1050). Requires LCM-LoRA.",
-                )
-                tiny_vae = gr.Checkbox(
-                    label="Tiny VAE (TAESD)",
-                    value=False,
-                    info="Faster decode, slightly softer fine details.",
-                )
-
-            with gr.Accordion("Dimensions & Sampling Settings", open=True):
+            with gr.Accordion("Dimensions & Sampling Parameters", open=True):
                 preset_dd = gr.Dropdown(
                     choices=list(ASPECT_PRESETS.keys()),
                     value="Square 512×512 (recommended)",
@@ -154,32 +156,38 @@ def build_generate_tab(state: AppState) -> dict:
                         value=SETTINGS.default_sampler if SETTINGS.default_sampler in SAMPLER_NAMES else SAMPLER_NAMES[0],
                         label="Sampler",
                     )
-                    batch_size = gr.Slider(1, 4, value=1, step=1, label="Batch Size (1–2 recommended on 4 GB)")
+                    batch_size = gr.Slider(1, 4, value=1, step=1, label="Batch Size (1–2 optimal on 4 GB)")
                 with gr.Row():
                     seed = gr.Number(value=-1, precision=0, label="Seed (-1 = random)", scale=3)
                     rand_seed_btn = gr.Button("🎲 Random", size="sm", scale=1)
                     reuse_seed_btn = gr.Button("♻ Last Seed", size="sm", scale=1)
 
             with gr.Row():
-                gen_btn = gr.Button("✨ Generate", variant="primary", scale=3)
+                gen_btn = gr.Button("✨ Generate Image", variant="primary", scale=3)
                 cancel_btn = gr.Button("⏹ Cancel", variant="stop", scale=1)
 
-        # ---- Right column: output gallery & status ----
-        with gr.Column(scale=5):
+        # ---- Right hero canvas preview panel ----
+        with gr.Column(scale=7, elem_classes=["pf-panel"]):
+            gr.HTML(section_header("Studio Canvas", "Generated images save automatically with full PNG metadata"))
             gallery = gr.Gallery(
                 label="Generated Output",
+                show_label=False,
                 columns=2,
-                height=520,
+                height=580,
                 object_fit="contain",
+                elem_classes=["pf-canvas-gallery"],
             )
-            status_md = gr.Markdown("Ready. Select a prompt and click **Generate**.")
+            status_md = gr.Markdown(
+                "Ready. Enter a prompt on the left and click **✨ Generate Image**.",
+                elem_classes=["pf-status-bar"],
+            )
             last_seed_state = gr.State(-1)
             last_image_state = gr.State(None)
             with gr.Row():
-                send_i2i_btn = gr.Button("➡ Send to Img2Img", size="sm")
-                send_inp_btn = gr.Button("🖌 Send to Inpaint", size="sm")
+                send_i2i_btn = gr.Button("➡ Send to Image-to-Image", size="sm", variant="secondary")
+                send_inp_btn = gr.Button("🖌 Send to Inpaint Canvas", size="sm", variant="secondary")
 
-    # ---- UI event wiring ----
+    # ---- Event wiring (all existing API contracts preserved) ----
     def _on_mode_change(m):
         return (
             gr.update(visible=(m == "img2img")),
@@ -326,4 +334,15 @@ def build_generate_tab(state: AppState) -> dict:
         outputs=[mode, init_img, inpaint_editor, strength],
     )
 
-    return {"model_dd": model_dd, "lora_dd": lora_dd, "refresh_lists": _refresh_lists}
+    return {
+        "mode": mode,
+        "fast_mode": fast_mode,
+        "steps": steps,
+        "guidance": guidance,
+        "init_img": init_img,
+        "inpaint_editor": inpaint_editor,
+        "strength": strength,
+        "model_dd": model_dd,
+        "lora_dd": lora_dd,
+        "refresh_lists": _refresh_lists,
+    }

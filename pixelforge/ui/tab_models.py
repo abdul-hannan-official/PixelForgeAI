@@ -1,4 +1,4 @@
-"""Model Manager tab: curated catalog, explicit downloads, integrity check, local imports."""
+"""Model Manager tab: studio model cards, explicit downloads, SHA-256 verification, imports."""
 from __future__ import annotations
 
 import shutil
@@ -9,66 +9,104 @@ import gradio as gr
 from ..config import PATHS
 from ..models import catalog, manager
 from .state import AppState
+from .theme import SVG_SHIELD, esc, section_header
 
 
-def _catalog_table() -> list[list]:
-    rows = []
+def _catalog_cards_html() -> str:
+    cards: list[str] = []
     for e in catalog.CATALOG.values():
-        if manager.is_downloaded(e.key):
-            status = f"✅ Downloaded ({manager.disk_usage_gb(e.key):.2f} GiB)"
-        elif manager.list_incomplete(e.key):
-            status = "⏸ Partial (resumable)"
+        downloaded = manager.is_downloaded(e.key)
+        partial = bool(manager.list_incomplete(e.key))
+        if downloaded:
+            used = manager.disk_usage_gb(e.key)
+            status_pill = f"<span class='pf-pill pf-pill-emerald'>● Downloaded ({used:.2f} GiB)</span>"
+            card_cls = "pf-model-card is-downloaded"
+        elif partial:
+            status_pill = "<span class='pf-pill pf-pill-amber'>⏸ Partial (resumable)</span>"
+            card_cls = "pf-model-card"
         else:
-            status = "⬇ Not downloaded"
-        rows.append([e.key, e.name, e.kind, f"{e.size_gb:.2f} GB", e.license, status])
-    return rows
+            status_pill = "<span class='pf-pill'>⬇ Not downloaded</span>"
+            card_cls = "pf-model-card"
+
+        rec_pill = "<span class='pf-pill pf-pill-violet'>★ Recommended</span>" if e.recommended else ""
+        kind_pill = f"<span class='pf-pill pf-pill-indigo'>{esc(e.kind.upper())}</span>"
+        cards.append(
+            f"<div class='{card_cls}'>"
+            f"  <div>"
+            f"    <div class='pf-model-top'>"
+            f"      <div>"
+            f"        <div class='pf-model-name'>{esc(e.name)}</div>"
+            f"        <div class='pf-model-key'>{esc(e.key)} · {esc(e.repo_id)}</div>"
+            f"      </div>"
+            f"      {status_pill}"
+            f"    </div>"
+            f"    <div style='display:flex;gap:6px;flex-wrap:wrap;margin:8px 0'>{kind_pill}{rec_pill}</div>"
+            f"    <div class='pf-model-desc'>{esc(e.description)}</div>"
+            f"  </div>"
+            f"  <div class='pf-model-meta'>"
+            f"    <span><b>{e.size_gb:.2f} GB</b> ({e.size_gib:.2f} GiB)</span>"
+            f"    <span class='pf-model-lic' title='{esc(e.license)}'>{esc(e.license)}</span>"
+            f"  </div>"
+            f"</div>"
+        )
+    return "<div class='pf-model-grid'>" + "".join(cards) + "</div>"
 
 
 def build_models_tab(state: AppState) -> dict:
-    keys = list(catalog.CATALOG.keys())
     free_gb = shutil.disk_usage(PATHS.root).free / 1024**3
 
-    gr.Markdown(
-        f"**Model Storage Directory:** `{PATHS.models}` (`{free_gb:.1f} GB` free on `{PATHS.root.drive or PATHS.root}`).  \n"
-        "No model is ever downloaded automatically — inspect metadata first and explicitly confirm."
-    )
-
-    table = gr.Dataframe(
-        headers=["Key", "Model", "Kind", "Download Size", "License", "Status"],
-        value=_catalog_table(),
-        interactive=False,
-    )
-
-    with gr.Row():
-        model_key = gr.Dropdown(
-            choices=[(f"{e.key} — {e.name} ({e.size_gb:.2f} GB)", e.key) for e in catalog.CATALOG.values()],
-            value="sd15",
-            label="Select Catalog Model",
-            scale=3,
+    with gr.Column(elem_classes=["pf-panel"]):
+        gr.HTML(
+            section_header(
+                "Curated 4 GB Model Catalog",
+                f"Stored in {PATHS.models} ({free_gb:.1f} GB free) · Explicit downloads with SHA-256 verification",
+                "No Silent Downloads",
+            )
         )
-        refresh_btn = gr.Button("↻ Refresh Table", scale=1)
+        cards_html = gr.HTML(_catalog_cards_html())
 
-    with gr.Row():
-        inspect_btn = gr.Button("🔍 Inspect Remote Info (No Download)")
-        verify_btn = gr.Button("🛡 Verify Integrity (SHA-256)")
-        delete_btn = gr.Button("🗑 Delete Cached Model", variant="stop")
+    with gr.Row(equal_height=False):
+        with gr.Column(scale=6, elem_classes=["pf-panel"]):
+            gr.HTML(section_header("Download, Verify & Manage", "Inspect exact Hub files and confirm before downloading"))
+            with gr.Row(elem_classes=["pf-align-row"]):
+                model_key = gr.Dropdown(
+                    choices=[(f"{e.key} — {e.name} ({e.size_gb:.2f} GB)", e.key) for e in catalog.CATALOG.values()],
+                    value="sd15",
+                    label="Selected Catalog Model",
+                    scale=4,
+                )
+                refresh_btn = gr.Button("↻ Refresh", variant="secondary", scale=1)
 
-    with gr.Row():
-        confirm_cb = gr.Checkbox(
-            label=f"I confirm downloading the selected model into {PATHS.models}",
-            value=False,
-            scale=3,
-        )
-        download_btn = gr.Button("⬇ Download / Resume Selected", variant="primary", scale=2)
+            with gr.Row():
+                inspect_btn = gr.Button("🔍 Inspect Remote Info (No Download)", variant="secondary")
+                verify_btn = gr.Button("🛡 Verify Integrity (SHA-256)", variant="secondary")
+                delete_btn = gr.Button("🗑 Delete Cached Model", variant="stop")
 
-    status_md = gr.Markdown("Select a model above to inspect, verify, or download.")
+            gr.HTML(
+                f"<div class='pf-callout'>{SVG_SHIELD} <b>Explicit Download Guard:</b> "
+                f"Downloads resume automatically if interrupted and verify safetensors headers + SHA-256 checksums.</div>"
+            )
+            with gr.Row():
+                confirm_cb = gr.Checkbox(
+                    label=f"I confirm downloading the selected model into {PATHS.models}",
+                    value=False,
+                    scale=3,
+                )
+                download_btn = gr.Button("⬇ Download / Resume", variant="primary", scale=2)
 
-    with gr.Accordion("Import Local .safetensors (Base Checkpoint or LoRA)", open=False):
-        gr.Markdown("Safely copies a local `.safetensors` file into your PixelForge data directory (originals are untouched).")
-        with gr.Row():
-            ckpt_file = gr.File(label="Import SD 1.5 Checkpoint (.safetensors)", file_types=[".safetensors"])
+            status_md = gr.Markdown(
+                "Select a model above to inspect metadata, verify SHA-256 integrity, or download.",
+                elem_classes=["pf-meta-card"],
+            )
+
+        with gr.Column(scale=4, elem_classes=["pf-panel"]):
+            gr.HTML(section_header("Import Local .safetensors", "Safely copy local weights into PixelForge (originals untouched)"))
+            ckpt_file = gr.File(label="Import SD 1.5 Base Checkpoint (.safetensors)", file_types=[".safetensors"])
             lora_file = gr.File(label="Import LoRA Adapter (.safetensors)", file_types=[".safetensors"])
-        import_status = gr.Markdown("")
+            import_status = gr.Markdown(
+                "Drop a local `.safetensors` file above to copy it safely into PixelForge.",
+                elem_classes=["pf-status-bar"],
+            )
 
     def _inspect(key: str):
         e = catalog.get(key)
@@ -100,7 +138,7 @@ def build_models_tab(state: AppState) -> dict:
             )
         except Exception as exc:
             raise gr.Error(str(exc))
-        return _catalog_table(), False, f"✅ **{e.name}** downloaded and SHA-256 verified at `{p}`."
+        return _catalog_cards_html(), False, f"✅ **{e.name}** downloaded and SHA-256 verified at `{p}`."
 
     def _verify(key: str):
         rep = manager.verify_integrity(key, check_hashes=True)
@@ -117,7 +155,7 @@ def build_models_tab(state: AppState) -> dict:
         if state.generator.model_key == key:
             state.generator.unload()
         manager.delete(key)
-        return _catalog_table(), f"Deleted cached files for `{key}` from `{PATHS.hf_cache}`."
+        return _catalog_cards_html(), f"Deleted cached files for `{key}` from `{PATHS.hf_cache}`."
 
     def _import_ckpt(file_obj):
         if not file_obj:
@@ -139,12 +177,12 @@ def build_models_tab(state: AppState) -> dict:
         except Exception as exc:
             return f"❌ {exc}"
 
-    refresh_btn.click(lambda: _catalog_table(), outputs=[table])
+    refresh_btn.click(lambda: _catalog_cards_html(), outputs=[cards_html])
     inspect_btn.click(_inspect, inputs=[model_key], outputs=[status_md])
-    download_btn.click(_download, inputs=[model_key, confirm_cb], outputs=[table, confirm_cb, status_md])
+    download_btn.click(_download, inputs=[model_key, confirm_cb], outputs=[cards_html, confirm_cb, status_md])
     verify_btn.click(_verify, inputs=[model_key], outputs=[status_md])
-    delete_btn.click(_delete, inputs=[model_key], outputs=[table, status_md])
+    delete_btn.click(_delete, inputs=[model_key], outputs=[cards_html, status_md])
     ckpt_file.change(_import_ckpt, inputs=[ckpt_file], outputs=[import_status])
     lora_file.change(_import_lora, inputs=[lora_file], outputs=[import_status])
 
-    return {"table": table}
+    return {"cards_html": cards_html}

@@ -18,6 +18,12 @@ Welcome to **PixelForge AI**, a local AI image-generation studio designed for
 
 ## 2. Tab-by-Tab Walkthrough
 
+### 🏠 Dashboard
+- Your landing studio overview in obsidian dark mode with violet/indigo accents.
+- Live **GPU & VRAM**, **Active Model**, **Studio Gallery**, and **Data Storage** telemetry cards.
+- **Quick Launch Actions** jump straight into **Generate** (preconfigured for Fast Draft 6-step LCM, High-Quality 512², Image-to-Image, or Inpaint), **Models**, **Train from Scratch**, or **LoRA Fine-Tuning**.
+- **Recent Creations** displays your latest generated PNGs immediately on launch.
+
 ### ✨ Generate
 - **Text to Image:** Enter a **Prompt** (and optional **Negative Prompt**), pick a resolution (default `512×512`), and click **✨ Generate**.
 - **Fast Mode (LCM-LoRA):** Check **Fast Mode** for 4–8 step generations (~14–16 s on GTX 1050 instead of ~48 s). CFG automatically lowers to `1.5`.
@@ -28,10 +34,10 @@ Welcome to **PixelForge AI**, a local AI image-generation studio designed for
 
 ### 🖼 History
 - Every generated image is automatically saved as a PNG under `D:\PixelForgeData\outputs\YYYY-MM-DD\` with full embedded generation parameters.
-- Search by prompt/model, star favorites (**★ Toggle Favorite**), delete unwanted outputs, or drop any PixelForge PNG into the **PNG Metadata Inspector** to recover its exact seed and settings.
+- Search by prompt/model, star favorites (**★ Toggle Favorite**), download a copy (**💾 Save Copy**), open its folder in File Explorer (**📂 Open Folder**), delete unwanted outputs, or drop any PixelForge PNG into the **PNG Metadata Inspector** to recover its exact seed and settings.
 
 ### 📦 Models
-- View local status and disk usage of all curated 4 GB-compatible models.
+- Visual **Model Cards** grid showing local status (`Downloaded` / `Partial` / `Not downloaded`), download size, disk usage, and license for all curated 4 GB-compatible models.
 - Click **🔍 Inspect Remote Info** to see exact download size, files, and license before downloading.
 - Check the confirmation box and click **⬇ Download / Resume Selected** to download (interrupted downloads resume automatically).
 - Click **🛡 Verify Integrity (SHA-256)** to validate file sizes, JSON configs, `safetensors` headers, and SHA-256 hashes.

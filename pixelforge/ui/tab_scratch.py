@@ -1,4 +1,4 @@
-"""Educational From-Scratch Diffusion Training tab."""
+"""Educational From-Scratch Diffusion Training workspace."""
 from __future__ import annotations
 
 import threading
@@ -15,6 +15,7 @@ from ..training.scratch import (
     sample,
 )
 from .state import AppState
+from .theme import section_header
 
 
 def _run_choices() -> list[tuple[str, str]]:
@@ -24,52 +25,79 @@ def _run_choices() -> list[tuple[str, str]]:
     return [(f"{r['run_name']} (step {r['step']})", r["latest_checkpoint"]) for r in runs]
 
 
-def build_scratch_tab(state: AppState) -> dict:
-    gr.Markdown(
-        "### Educational Diffusion Model (Train from Scratch)\n"
-        "Trains a compact PyTorch UNet + DDPM noise schedule from scratch on your GTX 1050 "
-        "(no pretrained weights needed). Use `synthetic` for a fast colored-shapes demo (~5–15 min for 2,000–3,000 steps)."
-    )
+def _runs_table() -> list[list]:
+    runs = list_runs()
+    if not runs:
+        return [["—", "0", "No checkpoints saved yet"]]
+    return [[r["run_name"], str(r["step"]), r["latest_checkpoint"]] for r in runs]
 
-    with gr.Row():
-        with gr.Column(scale=5):
+
+def build_scratch_tab(state: AppState) -> dict:
+    with gr.Row(equal_height=False):
+        with gr.Column(scale=5, elem_classes=["pf-panel"]):
+            gr.HTML(
+                section_header(
+                    "From-Scratch Diffusion Trainer",
+                    "Compact PyTorch UNet + DDPM/DDIM — trains in ~564 MB VRAM with zero pretrained weights",
+                    "Educational",
+                )
+            )
             run_name = gr.Textbox(value="shapes_tiny", label="Run Name (checkpoint folder)")
-            data_dir = gr.Textbox(value="synthetic", label="Dataset Folder (or 'synthetic' for built-in shapes demo)")
+            data_dir = gr.Textbox(
+                value="synthetic",
+                label="Dataset Folder (enter 'synthetic' for built-in 3-class shapes demo)",
+            )
             with gr.Row():
-                preset = gr.Dropdown(choices=["tiny", "small"], value="tiny", label="Model Preset (tiny=32px 3.6M, small=64px 25M)")
-                beta_sched = gr.Dropdown(choices=["linear", "cosine"], value="cosine", label="Noise Schedule")
+                preset = gr.Dropdown(
+                    choices=[("tiny (32px · 3.65M)", "tiny"), ("small (64px · 25M)", "small")],
+                    value="tiny",
+                    label="Model Preset",
+                    scale=2,
+                )
+                beta_sched = gr.Dropdown(choices=["cosine", "linear"], value="cosine", label="Noise Schedule", scale=1)
             with gr.Row():
                 steps = gr.Number(value=2000, precision=0, label="Total Steps")
-                batch_size = gr.Slider(4, 64, value=32, step=4, label="Batch Size")
                 lr = gr.Number(value=2e-4, label="Learning Rate")
+            batch_size = gr.Slider(4, 64, value=32, step=4, label="Batch Size")
             with gr.Row():
-                class_cond = gr.Checkbox(value=True, label="Class-conditional (subfolders = classes)")
+                class_cond = gr.Checkbox(value=True, label="Class-conditional (subfolders)")
                 use_amp = gr.Checkbox(value=True, label="fp16 AMP (CUDA)")
-                resume = gr.Checkbox(value=True, label="Resume from latest checkpoint")
+                resume = gr.Checkbox(value=True, label="Resume latest checkpoint")
             with gr.Row():
-                start_btn = gr.Button("▶ Start / Resume Training", variant="primary")
-                stop_btn = gr.Button("⏹ Stop & Save Checkpoint", variant="stop")
-                poll_btn = gr.Button("↻ Refresh Progress")
+                start_btn = gr.Button("▶ Start / Resume Training", variant="primary", scale=2)
+                stop_btn = gr.Button("⏹ Stop & Save", variant="stop", scale=1)
+                poll_btn = gr.Button("↻ Refresh", variant="secondary", scale=1)
 
-        with gr.Column(scale=5):
-            status_md = gr.Markdown("Idle.")
+        with gr.Column(scale=7, elem_classes=["pf-panel"]):
+            gr.HTML(section_header("Live Progress & Visualizations", "Periodic EMA sample grids and training loss curve"))
+            status_md = gr.Markdown("Idle. Configure a run on the left and click **▶ Start / Resume Training**.",
+                                    elem_classes=["pf-status-bar"])
             with gr.Row():
-                sample_img = gr.Image(label="Latest Sample Grid", interactive=False, height=260)
-                loss_img = gr.Image(label="Training Loss Curve", interactive=False, height=260)
-            logs_box = gr.Textbox(label="Training Log", lines=7, interactive=False)
+                sample_img = gr.Image(label="Latest EMA Sample Grid", interactive=False, height=270)
+                loss_img = gr.Image(label="Training Loss Curve", interactive=False, height=270)
+            logs_box = gr.Textbox(label="Training Log", lines=6, interactive=False)
 
-    gr.Markdown("---\n### Sample from a Trained Scratch Checkpoint")
-    with gr.Row():
-        ckpt_dd = gr.Dropdown(choices=_run_choices(), value=_run_choices()[0][1], label="Trained Checkpoint", scale=3)
-        refresh_ckpts_btn = gr.Button("↻ Refresh Checkpoints", scale=1)
-    with gr.Row():
-        samp_n = gr.Slider(1, 16, value=9, step=1, label="Images")
-        samp_steps = gr.Slider(10, 100, value=50, step=5, label="DDIM Steps")
-        samp_class = gr.Textbox(value="all", label="Class Label ('all', class name, or empty)")
-        samp_cfg = gr.Slider(1.0, 5.0, value=2.0, step=0.5, label="CFG Scale")
-        samp_seed = gr.Number(value=42, precision=0, label="Seed")
-    samp_btn = gr.Button("🎨 Sample Grid", variant="primary")
-    samp_out = gr.Image(label="Generated Samples", interactive=False, height=320)
+    with gr.Column(elem_classes=["pf-panel"]):
+        gr.HTML(section_header("Checkpoint Manager & Sampler", "Generate new grids from any saved scratch checkpoint"))
+        runs_df = gr.Dataframe(
+            headers=["Run Name", "Latest Step", "Checkpoint Path"],
+            value=_runs_table(),
+            interactive=False,
+        )
+        with gr.Row(elem_classes=["pf-align-row"]):
+            ckpt_dd = gr.Dropdown(choices=_run_choices(), value=_run_choices()[0][1], label="Selected Checkpoint", scale=4)
+            refresh_ckpts_btn = gr.Button("↻ Refresh", variant="secondary", scale=1)
+        with gr.Row():
+            samp_n = gr.Slider(1, 16, value=9, step=1, label="Images")
+            samp_steps = gr.Slider(10, 100, value=50, step=5, label="DDIM Steps")
+            samp_class = gr.Textbox(value="all", label="Class ('all', name, or blank)")
+            samp_cfg = gr.Slider(1.0, 5.0, value=2.0, step=0.5, label="CFG Scale")
+            samp_seed = gr.Number(value=42, precision=0, label="Seed")
+        with gr.Row():
+            with gr.Column(scale=3):
+                samp_btn = gr.Button("🎨 Sample Grid from Checkpoint", variant="primary")
+            with gr.Column(scale=7):
+                samp_out = gr.Image(label="Generated Checkpoint Samples", interactive=False, height=300)
 
     def _start(r_name, d_dir, pre, b_sch, st, bs, lr_val, c_cond, amp, res):
         job = state.scratch_job
@@ -102,14 +130,10 @@ def build_scratch_tab(state: AppState) -> dict:
             job.total_steps = total
             job.last_loss = loss
             job.phase = info.get("phase", "train")
-            if info.get("sample_path"):
-                job.sample_path = info["sample_path"]
-            if info.get("last_sample"):
-                job.sample_path = info["last_sample"]
-            if info.get("loss_plot_path"):
-                job.loss_plot_path = info["loss_plot_path"]
-            if info.get("loss_plot"):
-                job.loss_plot_path = info["loss_plot"]
+            if info.get("sample_path") or info.get("last_sample"):
+                job.sample_path = info.get("sample_path") or info.get("last_sample")
+            if info.get("loss_plot_path") or info.get("loss_plot"):
+                job.loss_plot_path = info.get("loss_plot_path") or info.get("loss_plot")
             if info.get("checkpoint_path") or info.get("last_checkpoint"):
                 job.checkpoint_path = info.get("checkpoint_path") or info.get("last_checkpoint")
 
@@ -165,6 +189,10 @@ def build_scratch_tab(state: AppState) -> dict:
                       guidance=float(cfg_s) if lbl is not None else 1.0, seed=int(sd))
         return make_grid(imgs, scale=max(1, 96 // imgs[0].size[0]))
 
+    def _refresh_ckpts():
+        choices = _run_choices()
+        return gr.update(choices=choices, value=choices[0][1]), _runs_table()
+
     start_btn.click(
         _start,
         inputs=[run_name, data_dir, preset, beta_sched, steps, batch_size, lr, class_cond, use_amp, resume],
@@ -172,7 +200,7 @@ def build_scratch_tab(state: AppState) -> dict:
     )
     stop_btn.click(_stop, outputs=[status_md, sample_img, loss_img, logs_box])
     poll_btn.click(_poll, outputs=[status_md, sample_img, loss_img, logs_box])
-    refresh_ckpts_btn.click(lambda: gr.update(choices=_run_choices(), value=_run_choices()[0][1]), outputs=[ckpt_dd])
+    refresh_ckpts_btn.click(_refresh_ckpts, outputs=[ckpt_dd, runs_df])
     samp_btn.click(_do_sample, inputs=[ckpt_dd, samp_n, samp_steps, samp_class, samp_cfg, samp_seed], outputs=[samp_out])
 
     return {"ckpt_dd": ckpt_dd}

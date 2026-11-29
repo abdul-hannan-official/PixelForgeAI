@@ -29,10 +29,25 @@ def test_extract_inpaint_pair():
 
 
 def test_gradio_app_builds_cleanly():
+    from pixelforge.ui.tab_dashboard import render_dashboard_kpis
+    from pixelforge.ui.tab_lora import _lora_table
+    from pixelforge.ui.tab_models import _catalog_cards_html
+    from pixelforge.ui.tab_scratch import _runs_table
+    from pixelforge.ui.tab_settings import _hardware_cards_html
+    from pixelforge.ui.theme import STUDIO_CSS, build_studio_theme
+
+    theme = build_studio_theme()
+    assert theme is not None and "pf-topbar" in STUDIO_CSS
+
     demo, state = create_app()
     assert demo is not None
     assert state.generator is not None
     assert state.history is not None
+    assert "pf-kpi-grid" in render_dashboard_kpis(state)
+    assert "pf-model-grid" in _catalog_cards_html()
+    assert "pf-kpi-grid" in _hardware_cards_html(state)
+    assert isinstance(_runs_table(), list) and len(_runs_table()) >= 1
+    assert isinstance(_lora_table(), list) and len(_lora_table()) >= 1
 
 
 def test_lora_pair_discovery(tmp_path):

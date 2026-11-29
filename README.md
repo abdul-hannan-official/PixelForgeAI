@@ -64,8 +64,9 @@ and LoRA fine-tuning run locally on your machine.
 
 ## Documentation
 
-- [User Guide](docs/USER_GUIDE.md) — walkthrough of every tab, offline use, and GTX 1050 tips
+- [User Guide](docs/USER_GUIDE.md) — walkthrough of Dashboard and all 6 studio tabs, offline use, and GTX 1050 tips
 - [From-Scratch Diffusion Guide](docs/scratch_training.md) — how diffusion works and training tutorials
 - [Hardware & Benchmark Report](HARDWARE_REPORT.md) — full system audit & measured benchmarks
 - [Project Plan](PROJECT_PLAN.md) — architecture, pinned versions, and milestone log
 - [Final Audit Report](FINAL_AUDIT_REPORT.md) — independent production-readiness audit results
+- [UI Redesign Report](UI_REDESIGN_REPORT.md) — obsidian dark studio redesign details & visual inspection log

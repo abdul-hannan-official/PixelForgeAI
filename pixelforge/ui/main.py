@@ -1,4 +1,4 @@
-"""Assemble the PixelForge AI multi-tab Gradio 6 application."""
+"""Assemble the PixelForge AI obsidian-dark desktop studio UI (Gradio 6)."""
 from __future__ import annotations
 
 import gradio as gr
@@ -7,61 +7,152 @@ from .. import __version__
 from ..config import PATHS, SETTINGS
 from ..device import get_device_info
 from .state import AppState
+from .tab_dashboard import build_dashboard_tab
 from .tab_generate import build_generate_tab
 from .tab_history import build_history_tab
 from .tab_lora import build_lora_tab
 from .tab_models import build_models_tab
 from .tab_scratch import build_scratch_tab
 from .tab_settings import build_settings_tab
+from .theme import (
+    FORCE_DARK_JS,
+    STUDIO_CSS,
+    SVG_GPU,
+    SVG_LOGO,
+    build_studio_theme,
+    esc,
+)
 
-CUSTOM_CSS = """
-.pf-header {
-    padding: 12px 18px;
-    border-radius: 10px;
-    background: linear-gradient(135deg, rgba(79,70,229,0.14), rgba(14,165,233,0.08));
-    border: 1px solid rgba(99,102,241,0.28);
-    margin-bottom: 10px;
-}
-.pf-header h1 { margin: 0 0 4px 0; font-size: 1.45rem; }
-.pf-header p { margin: 0; opacity: 0.85; font-size: 0.9rem; }
-"""
+# Backwards-compatible alias kept for any scripts importing CUSTOM_CSS
+CUSTOM_CSS = STUDIO_CSS
+
+
+def _topbar_html(state: AppState) -> str:
+    info = get_device_info()
+    gpu_short = info.name.replace("NVIDIA GeForce ", "") if info.cuda else "CPU Mode"
+    vram_txt = f"{info.vram_free_gb:.1f}/{info.vram_total_gb:.0f} GB VRAM" if info.cuda else "No CUDA"
+    return (
+        "<div class='pf-topbar'>"
+        "  <div class='pf-brand'>"
+        f"    {SVG_LOGO}"
+        "    <div>"
+        f"      <div class='pf-brand-title'>PixelForge AI <span class='pf-pill pf-pill-violet'>v{esc(__version__)}</span></div>"
+        "      <div class='pf-brand-sub'>Local AI Image Generation &amp; Training Studio</div>"
+        "    </div>"
+        "  </div>"
+        "  <div class='pf-topbar-badges'>"
+        "    <span class='pf-pill pf-pill-emerald'><span class='pf-dot'></span>100% Local</span>"
+        f"    <span class='pf-pill pf-pill-indigo'>{SVG_GPU} {esc(gpu_short)} · {esc(vram_txt)}</span>"
+        f"    <span class='pf-pill'>Profile: {esc(state.generator.profile)}</span>"
+        "  </div>"
+        "</div>"
+    )
 
 
 def create_app(state: AppState | None = None) -> tuple[gr.Blocks, AppState]:
     state = state or AppState()
-    info = get_device_info()
 
-    with gr.Blocks(title=f"PixelForge AI v{__version__}") as demo:
-        gr.HTML(
-            f"<div class='pf-header'>"
-            f"<h1>⚡ PixelForge AI <span style='font-size:0.75em;opacity:0.7'>v{__version__}</span></h1>"
-            f"<p>100% Local AI Image Studio · Hardware: <b>{info.summary}</b> · "
-            f"Profile: <code>{state.generator.profile}</code> · Data: <code>{PATHS.root}</code></p>"
-            f"</div>"
-        )
+    with gr.Blocks(title=f"PixelForge AI Studio v{__version__}") as demo:
+        gr.HTML(_topbar_html(state))
 
-        with gr.Tabs():
-            with gr.Tab("✨ Generate"):
-                build_generate_tab(state)
-            with gr.Tab("🖼 History"):
+        with gr.Tabs(selected="dashboard", elem_classes=["pf-main-tabs"]) as tabs:
+            with gr.Tab("🏠 Dashboard", id="dashboard"):
+                dash_refs = build_dashboard_tab(state)
+            with gr.Tab("✨ Generate", id="generate"):
+                gen_refs = build_generate_tab(state)
+            with gr.Tab("🖼 History", id="history"):
                 hist_refs = build_history_tab(state)
-            with gr.Tab("📦 Models"):
+            with gr.Tab("📦 Models", id="models"):
                 build_models_tab(state)
-            with gr.Tab("🧪 Train from Scratch"):
+            with gr.Tab("🧪 Train from Scratch", id="scratch"):
                 build_scratch_tab(state)
-            with gr.Tab("🎛 LoRA Fine-Tuning"):
+            with gr.Tab("🎛 LoRA Fine-Tuning", id="lora"):
                 build_lora_tab(state)
-            with gr.Tab("⚙ Settings & Hardware"):
+            with gr.Tab("⚙ Settings & Hardware", id="settings"):
                 build_settings_tab(state)
 
-        # Populate History gallery automatically when the page loads
+        # ---- Dashboard quick-launch routing into workspaces ----
+        dash_refs["qa_fast"].click(
+            lambda: (
+                gr.Tabs(selected="generate"),
+                "txt2img",
+                True,
+                6,
+                1.5,
+                gr.update(visible=False),
+                gr.update(visible=False),
+                gr.update(visible=False),
+            ),
+            outputs=[
+                tabs,
+                gen_refs["mode"],
+                gen_refs["fast_mode"],
+                gen_refs["steps"],
+                gen_refs["guidance"],
+                gen_refs["init_img"],
+                gen_refs["inpaint_editor"],
+                gen_refs["strength"],
+            ],
+        )
+        dash_refs["qa_hq"].click(
+            lambda: (
+                gr.Tabs(selected="generate"),
+                "txt2img",
+                False,
+                SETTINGS.default_steps,
+                SETTINGS.default_guidance,
+                gr.update(visible=False),
+                gr.update(visible=False),
+                gr.update(visible=False),
+            ),
+            outputs=[
+                tabs,
+                gen_refs["mode"],
+                gen_refs["fast_mode"],
+                gen_refs["steps"],
+                gen_refs["guidance"],
+                gen_refs["init_img"],
+                gen_refs["inpaint_editor"],
+                gen_refs["strength"],
+            ],
+        )
+        dash_refs["qa_i2i"].click(
+            lambda: (
+                gr.Tabs(selected="generate"),
+                "img2img",
+                gr.update(visible=True),
+                gr.update(visible=False),
+                gr.update(visible=True),
+            ),
+            outputs=[tabs, gen_refs["mode"], gen_refs["init_img"], gen_refs["inpaint_editor"], gen_refs["strength"]],
+        )
+        dash_refs["qa_inpaint"].click(
+            lambda: (
+                gr.Tabs(selected="generate"),
+                "inpaint",
+                gr.update(visible=False),
+                gr.update(visible=True),
+                gr.update(visible=True),
+            ),
+            outputs=[tabs, gen_refs["mode"], gen_refs["init_img"], gen_refs["inpaint_editor"], gen_refs["strength"]],
+        )
+        dash_refs["qa_scratch"].click(lambda: gr.Tabs(selected="scratch"), outputs=[tabs])
+        dash_refs["qa_lora"].click(lambda: gr.Tabs(selected="lora"), outputs=[tabs])
+        dash_refs["qa_models"].click(lambda: gr.Tabs(selected="models"), outputs=[tabs])
+
+        # Populate History & Dashboard cleanly on page load
         demo.load(
-            lambda: hist_refs["load"]("", False),
+            lambda: (
+                *hist_refs["load"]("", False),
+                *dash_refs["refresh_fn"](),
+            ),
             outputs=[
                 hist_refs["gallery"],
                 hist_refs["items_state"],
                 hist_refs["details_md"],
                 hist_refs["selected_id_state"],
+                dash_refs["kpis_html"],
+                dash_refs["recent_gal"],
             ],
         )
 
@@ -71,13 +162,13 @@ def create_app(state: AppState | None = None) -> tuple[gr.Blocks, AppState]:
 def launch_app(host: str = "127.0.0.1", port: int | None = None,
                open_browser: bool | None = None, prevent_thread_lock: bool = False):
     demo, state = create_app()
-    theme = gr.themes.Soft(primary_hue="indigo", neutral_hue="slate")
     return demo.launch(
         server_name=host,
         server_port=port or SETTINGS.server_port,
         inbrowser=SETTINGS.open_browser if open_browser is None else open_browser,
         allowed_paths=[str(PATHS.root)],
-        theme=theme,
-        css=CUSTOM_CSS,
+        theme=build_studio_theme(),
+        css=STUDIO_CSS,
+        js=FORCE_DARK_JS,
         prevent_thread_lock=prevent_thread_lock,
     )
