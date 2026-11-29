@@ -33,9 +33,12 @@ def _create_mock_sd15_snapshot(root: Path) -> dict[str, dict]:
 
 
 def test_default_model_storage_path():
-    # On this machine D:\ exists, so default storage must be D:\PixelForgeData\models
-    assert PATHS.models == Path("D:/PixelForgeData/models")
-    assert PATHS.hf_cache == Path("D:/PixelForgeData/models/hf")
+    import os
+    from pixelforge.config import PROJECT_ROOT
+    if not os.environ.get("PIXELFORGE_DATA"):
+        expected_root = Path("D:/PixelForgeData") if Path("D:/").exists() else PROJECT_ROOT / "data"
+        assert PATHS.models == expected_root / "models"
+        assert PATHS.hf_cache == expected_root / "models" / "hf"
     assert PATHS.models.is_dir()
 
 

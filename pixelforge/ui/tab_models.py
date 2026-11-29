@@ -55,7 +55,7 @@ def build_models_tab(state: AppState) -> dict:
 
     with gr.Row():
         confirm_cb = gr.Checkbox(
-            label="I confirm downloading the selected model into D:\\PixelForgeData\\models",
+            label=f"I confirm downloading the selected model into {PATHS.models}",
             value=False,
             scale=3,
         )

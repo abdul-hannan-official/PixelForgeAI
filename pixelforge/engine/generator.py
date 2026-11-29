@@ -198,7 +198,7 @@ class Generator:
             else:
                 from diffusers import StableDiffusionImg2ImgPipeline as cls
             self._detach()  # from_pipe must not copy live offload hooks
-            p = cls.from_pipe(self.base, dtype=self.dtype)
+            p = cls.from_pipe(self.base, vae=self._vae_full, dtype=self.dtype)
             p.set_progress_bar_config(disable=True)
             self._pipes[mode] = p
         return self._pipes[mode]
@@ -274,8 +274,8 @@ class Generator:
         req_eff = GenerationRequest(**{**req.__dict__, "fast_mode": fast})
 
         self._sync_loras(req_eff)
-        self._sync_vae(req.tiny_vae)
         pipe = self._pipe_for(req.mode)
+        self._sync_vae(req.tiny_vae)
         self._activate(pipe)
 
         base_sched_cfg = self._base_scheduler_config or self.base.scheduler.config

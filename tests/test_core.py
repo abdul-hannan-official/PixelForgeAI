@@ -148,3 +148,30 @@ def test_engine_helpers_and_schedulers():
     for name in SAMPLERS:
         sched = make_scheduler(name, base_cfg)
         assert sched is not None
+
+
+def test_generator_oom_stepdown(monkeypatch):
+    import torch
+    from pixelforge.engine.generator import GenerationRequest, GenerationResult, Generator
+
+    gen = Generator(profile="cpu")
+    gen.profile = "balanced"
+    monkeypatch.setattr(gen, "load", lambda _k: None)
+
+    tried_profiles: list[str] = []
+
+    def fake_run(req, on_step, warnings):
+        tried_profiles.append(gen.profile)
+        if gen.profile != "minimal":
+            raise torch.cuda.OutOfMemoryError("mock OOM")
+        return GenerationResult(
+            images=[Image.new("RGB", (64, 64))], seeds=[1], request=req,
+            seconds=0.1, seconds_per_step=0.1, steps_run=1,
+            profile=gen.profile, peak_vram_gb=0.5, warnings=warnings,
+        )
+
+    monkeypatch.setattr(gen, "_run", fake_run)
+    res = gen.generate(GenerationRequest(prompt="test", model="sd15"))
+    assert tried_profiles == ["balanced", "low_vram", "minimal"]
+    assert res.profile == "minimal"
+    assert len(res.warnings) == 2

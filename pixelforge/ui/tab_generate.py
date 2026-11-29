@@ -302,12 +302,12 @@ def build_generate_tab(state: AppState) -> dict:
     def _send_to_i2i(img):
         if img is None:
             raise gr.Error("Generate an image first.")
-        return "img2img", img, gr.update(visible=True), gr.update(visible=False), gr.update(visible=True)
+        return "img2img", gr.update(value=img, visible=True), gr.update(visible=False), gr.update(visible=True)
 
     send_i2i_btn.click(
         _send_to_i2i,
         inputs=[last_image_state],
-        outputs=[mode, init_img, init_img, inpaint_editor, strength],
+        outputs=[mode, init_img, inpaint_editor, strength],
     )
 
     def _send_to_inpaint(img):
@@ -315,16 +315,15 @@ def build_generate_tab(state: AppState) -> dict:
             raise gr.Error("Generate an image first.")
         return (
             "inpaint",
-            {"background": img, "layers": [], "composite": img},
             gr.update(visible=False),
-            gr.update(visible=True),
+            gr.update(value={"background": img, "layers": [], "composite": img}, visible=True),
             gr.update(visible=True),
         )
 
     send_inp_btn.click(
         _send_to_inpaint,
         inputs=[last_image_state],
-        outputs=[mode, inpaint_editor, init_img, inpaint_editor, strength],
+        outputs=[mode, init_img, inpaint_editor, strength],
     )
 
     return {"model_dd": model_dd, "lora_dd": lora_dd, "refresh_lists": _refresh_lists}

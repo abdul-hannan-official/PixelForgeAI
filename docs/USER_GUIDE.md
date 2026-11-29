@@ -57,3 +57,16 @@ Welcome to **PixelForge AI**, a local AI image-generation studio designed for
 - Do not run heavy games or multiple GPU-accelerated apps while training LoRAs.
 - PixelForge automatically unloads SD 1.5 before starting training, and automatically steps down its memory profile (`balanced → low_vram → minimal`) if an OOM ever occurs.
 - Never install `cu12x` PyTorch builds unless you first upgrade NVIDIA driver `472.19`.
+
+---
+
+## 4. Offline Usage, Custom Storage Path & Known Limitations
+
+- **100% Offline Generation:** Once models are downloaded, every inference and training path enforces `local_files_only=True`. PixelForge runs fully offline (verified with `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1`). Internet is used *only* when you explicitly click **Inspect Remote Info** or **Download** in the **Models** tab.
+- **Custom Data Directory:** Copy `config.example.yaml` to `config.yaml` and set `data_dir`, or set the `PIXELFORGE_DATA` environment variable before launching `run.bat`.
+- **Hardware Limitations (4 GB VRAM / Pascal GTX 1050):**
+  - SDXL, SD 3.x, and FLUX models exceed 4 GB VRAM and 16 GB RAM and are intentionally excluded.
+  - Full UNet fine-tuning / DreamBooth requires ≥ 12–16 GB VRAM; use the built-in cached-latent **LoRA Fine-Tuning** tab instead (~2.15 GB VRAM).
+  - Resolutions above 768 px or batch sizes above 2 are slower and may trigger automatic step-down to the `minimal` sequential-offload profile.
+  - LoRA training exports `.safetensors` checkpoints on stop/completion; resuming an interrupted LoRA run from mid-optimizer state is not yet supported (from-scratch DDPM training *does* support full optimizer/scaler/EMA resume).
+
