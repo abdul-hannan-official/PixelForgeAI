@@ -5,12 +5,12 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 
-# PixelForge data (kept outside git; this catches accidental in-repo data dirs)
-data/
-outputs/
-models/
-datasets/
-checkpoints/
+# PixelForge data (kept outside git; leading slash catches root-level data dirs only)
+/data/
+/outputs/
+/models/
+/datasets/
+/checkpoints/
 *.safetensors
 *.ckpt
 *.bin
