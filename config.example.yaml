@@ -1,0 +1,23 @@
+# PixelForge AI — Example Configuration
+# Copy this file to config.yaml to customize settings.
+# You can also override the data directory with the PIXELFORGE_DATA env var.
+
+# Where models, datasets, checkpoints, and generated outputs are stored.
+# Keep this outside the source repository (D:\PixelForgeData recommended).
+data_dir: D:\PixelForgeData
+
+# Memory profile: auto | balanced | low_vram | minimal | cpu
+# For GTX 1050 (4 GB VRAM), "auto" selects "low_vram".
+memory_profile: auto
+
+# Default generation settings
+default_model: sd15
+default_width: 512
+default_height: 512
+default_steps: 25
+default_guidance: 7.0
+default_sampler: DPM++ 2M Karras
+
+# Web UI server settings
+server_port: 7860
+open_browser: true

@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+*.egg-info/
+
+# PixelForge data (kept outside git; this catches accidental in-repo data dirs)
+data/
+outputs/
+models/
+datasets/
+checkpoints/
+*.safetensors
+*.ckpt
+*.bin
+*.pt
+*.pth
+
+# Local config
+config.yaml
+.gradio/
+
+# OS / editor
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/
