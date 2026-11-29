@@ -97,25 +97,29 @@ PixelForgeData/
 All exact pins are saved in `requirements.txt` and passed `pip check`, `scripts/check_env.py`, and pipeline/UI import tests.
 xFormers is intentionally excluded (no compatible wheel for torch 2.7.1+cu118 on Windows; PyTorch SDPA is used instead).
 
-## 5. Model selection (researched for 4 GB VRAM)
+## 5. Model selection (verified on Hugging Face Hub for 4 GB VRAM)
 
-| Model | Role | Download | VRAM (512²) | Licence |
-|---|---|---|---|---|
-| **stable-diffusion-v1-5/stable-diffusion-v1-5** (fp16 variant) | **Primary** model: T2I, I2I, LoRA base | ≈ 2.1 GB | ≈ 2.5–3.5 GB | CreativeML OpenRAIL-M |
-| latent-consistency/lcm-lora-sdv1-5 | "Fast mode": 4–8 steps | ≈ 135 MB | +small | OpenRAIL++ |
-| madebyollin/taesd | Fast preview/low-memory VAE decoder | ≈ 10 MB | tiny | MIT |
-| nota-ai/bk-sdm-small / segmind/tiny-sd | "Lite" distilled SD 1.5 | ≈ 1–1.3 GB | ≈ 2 GB | OpenRAIL-M |
-| stable-diffusion-v1-5 inpainting variant | Inpainting (Phase 8) | ≈ 2.1 GB | ≈ 3 GB | OpenRAIL-M |
-| stabilityai/sd-turbo | Optional 1–4 step model | ≈ 2.6 GB | ≈ 3 GB | Non-commercial |
-| SDXL, SD3, FLUX | ❌ excluded | 7–24 GB | Exceeds hardware | — |
+All repositories below were verified via metadata-only Hugging Face Hub API inspection
+(`scripts/download_model.py --inspect`, ungated, public, zero weights downloaded yet):
 
-**Why SD 1.5:** it is the largest model family that fits 4 GB comfortably, supports
-img2img/inpainting, and has the biggest LoRA ecosystem. LoRA training on it is feasible with
-heavy memory optimizations.
+| Key | Official HF Source | Role | Exact Download (fp16) | Files | VRAM (512²) | Licence |
+|---|---|---|---|---|---|---|
+| **`sd15`** | `stable-diffusion-v1-5/stable-diffusion-v1-5` | **Primary** model: T2I, I2I, LoRA base | **1.99 GiB (2.13 GB)** | 13 | ≈ 2.5–3.5 GB | CreativeML OpenRAIL-M |
+| **`lcm_lora_sd15`** | `latent-consistency/lcm-lora-sdv1-5` | Optional "Fast mode" (4–8 steps) | **128.4 MiB (0.135 GB)** | 1 | +small | OpenRAIL++ |
+| **`taesd`** | `madebyollin/taesd` | Optional fast/low-memory VAE decoder | **9.3 MiB (0.010 GB)** | 2 | tiny | MIT |
+| `sd15_inpaint` | `stable-diffusion-v1-5/stable-diffusion-inpainting` | Dedicated inpainting (Phase 8) | **1.99 GiB (2.13 GB)** | 13 | ≈ 3 GB | CreativeML OpenRAIL-M |
+| `bk_sdm_small` | `nota-ai/bk-sdm-small` | Distilled SD 1.5 (ships fp32, runs fp16) | **2.57 GiB (2.76 GB)** | 13 | ≈ 2 GB | CreativeML OpenRAIL-M |
+| `sd_turbo` | `stabilityai/sd-turbo` | Optional 1–4 step distilled SD 2.1 | **2.40 GiB (2.58 GB)** | 12 | ≈ 3 GB | Stability AI Non-Commercial |
+| SDXL, SD3, FLUX | ❌ excluded | Too large for 4 GB VRAM / 16 GB RAM | 7–24 GB | — | Exceeds hardware | — |
 
-**Download policy:** no model is downloaded automatically. The Model Manager shows the size
-and requires a confirm click (or `scripts/download_model.py --yes`). Only fp16 safetensors
-files are fetched (no duplicate fp32/`.ckpt` files).
+**Why SD 1.5:** it is the largest open model family that fits 4 GB VRAM cleanly, supports
+img2img/inpainting, and has the broadest LoRA ecosystem.
+
+**Download & integrity policy (`pixelforge/models/manager.py`):**
+- Default destination: `D:\PixelForgeData\models` (`D:\PixelForgeData\models\hf` for Hub cache, `D:\PixelForgeData\models\imported` for local `.safetensors`).
+- No automatic downloads (`confirm=True` required; disk space checked with ≥ 1 GB safety headroom).
+- Only required fp16 `.safetensors` + config/tokenizer files are fetched (legacy `.ckpt`/`.bin`, fp32 duplicates, and `safety_checker` are excluded).
+- Supports **resumable downloads** (`force_download=False` + `.incomplete` partial blob detection), **live byte progress reporting** (headless/GUI-safe `tqdm` relay), and **integrity verification** (file completeness, JSON syntax, `safetensors` header structure, byte sizes, and SHA-256 checksums via `.pixelforge_manifest.json` / LFS blob digests).
 
 ## 6. Memory strategy (engine/memory.py)
 
@@ -156,7 +160,7 @@ down one profile and retries once.
 |---|---|---|---|
 | 1 | Hardware audit, `HARDWARE_REPORT.md`, `PROJECT_PLAN.md` | ✅ Complete | Audited Windows, GTX 1050 (4 GB, driver 472.19), disk, RAM, Python 3.12 |
 | 2 | `.venv`, pinned `requirements.txt`, `scripts/check_env.py`, Git repo | ✅ Complete | `check_env.py` ALL CHECKS PASSED; `pip check` clean; CUDA `sm_61` + fp16 verified; 11/11 unit tests pass |
-| 3 | Model catalog & manager + verified download of primary model | ⏳ Code ready, awaiting download approval | Catalog, manager & CLI (`scripts/download_model.py`) unit-tested; **no large models downloaded yet** |
+| 3 | Model catalog & manager + verified download of primary model | 🔄 Manager verified; awaiting download approval | Metadata verified on HF Hub; resumability, progress & SHA-256/safetensors integrity tested via mocks (16/16 pytest pass); **no weights downloaded yet** |
 | 4 | Generation backend (`pixelforge/engine/`) + GPU benchmark | ⏳ Code written, awaiting Phase 3 model | Backend written & scheduler/helper tests pass; real SD 1.5 GPU T2I/I2I benchmark pending Phase 3 download |
 | 5 | Gradio GUI (`app.py`, `pixelforge/ui/`) | ⬜ Not started | App launches; generate from UI end-to-end |
 | 6 | From-scratch DDPM (`pixelforge/training/scratch/`) | 🔄 Code & smoke tests done; full GPU run & docs pending | Core code + unit tests + 40-step GPU fp16 smoke test (0.29 s/step, 564 MB VRAM) passed; full learning run & `docs/scratch_training.md` remaining |
