@@ -29,15 +29,32 @@ def test_extract_inpaint_pair():
 
 
 def test_gradio_app_builds_cleanly():
+    from pathlib import Path
     from pixelforge.ui.tab_dashboard import render_dashboard_kpis
     from pixelforge.ui.tab_lora import _lora_table
     from pixelforge.ui.tab_models import _catalog_cards_html
     from pixelforge.ui.tab_scratch import _runs_table
     from pixelforge.ui.tab_settings import _hardware_cards_html
-    from pixelforge.ui.theme import STUDIO_CSS, build_studio_theme
+    from pixelforge.ui.theme import (
+        STUDIO_CSS,
+        build_studio_theme,
+        empty_state,
+        status_callout,
+        svg_icon,
+    )
 
     theme = build_studio_theme()
     assert theme is not None and "pf-topbar" in STUDIO_CSS
+    assert "prefers-reduced-motion" in STUDIO_CSS
+    assert "aria-hidden=\"true\"" in svg_icon("gpu")
+    assert "pf-empty" in empty_state("history", "Empty", "No items yet")
+    assert "role='alert'" in status_callout("error", "Error", "Fix path")
+
+    # Enforce UI/UX Pro Max rule: zero structural emojis in pixelforge/ui/*.py
+    ui_dir = Path(__file__).resolve().parent.parent / "pixelforge" / "ui"
+    for py_file in ui_dir.glob("*.py"):
+        text = py_file.read_text(encoding="utf-8")
+        assert not any(ord(ch) > 0x1F000 for ch in text), f"Emoji found in {py_file.name}"
 
     demo, state = create_app()
     assert demo is not None

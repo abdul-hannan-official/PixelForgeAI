@@ -1,4 +1,4 @@
-"""Assemble the PixelForge AI obsidian-dark desktop studio UI (Gradio 6)."""
+"""Assemble the PixelForge AI desktop studio UI (UI/UX Pro Max MASTER.md)."""
 from __future__ import annotations
 
 import gradio as gr
@@ -41,9 +41,9 @@ def _topbar_html(state: AppState) -> str:
         "    </div>"
         "  </div>"
         "  <div class='pf-topbar-badges'>"
-        "    <span class='pf-pill pf-pill-emerald'><span class='pf-dot'></span>100% Local</span>"
-        f"    <span class='pf-pill pf-pill-indigo'>{SVG_GPU} {esc(gpu_short)} · {esc(vram_txt)}</span>"
-        f"    <span class='pf-pill'>Profile: {esc(state.generator.profile)}</span>"
+        "    <span class='pf-pill pf-pill-emerald' title='All inference and training run 100% locally'><span class='pf-dot'></span>100% Local</span>"
+        f"    <span class='pf-pill pf-pill-cyan' title='Detected CUDA GPU and available VRAM'>{SVG_GPU} {esc(gpu_short)} · {esc(vram_txt)}</span>"
+        f"    <span class='pf-pill' title='Active 4 GB VRAM memory strategy'>Profile: {esc(state.generator.profile)}</span>"
         "  </div>"
         "</div>"
     )
@@ -53,22 +53,23 @@ def create_app(state: AppState | None = None) -> tuple[gr.Blocks, AppState]:
     state = state or AppState()
 
     with gr.Blocks(title=f"PixelForge AI Studio v{__version__}") as demo:
-        gr.HTML(_topbar_html(state))
+        gr.HTML(_topbar_html(state), elem_classes=["pf-no-timer"])
 
+        # Clean studio tab labels — vector SVG icons are injected cleanly via STUDIO_CSS
         with gr.Tabs(selected="dashboard", elem_classes=["pf-main-tabs"]) as tabs:
-            with gr.Tab("🏠 Dashboard", id="dashboard"):
+            with gr.Tab("Dashboard", id="dashboard"):
                 dash_refs = build_dashboard_tab(state)
-            with gr.Tab("✨ Generate", id="generate"):
+            with gr.Tab("Generate", id="generate"):
                 gen_refs = build_generate_tab(state)
-            with gr.Tab("🖼 History", id="history"):
+            with gr.Tab("History", id="history"):
                 hist_refs = build_history_tab(state)
-            with gr.Tab("📦 Models", id="models"):
+            with gr.Tab("Models", id="models"):
                 build_models_tab(state)
-            with gr.Tab("🧪 Train from Scratch", id="scratch"):
+            with gr.Tab("Train from Scratch", id="scratch"):
                 build_scratch_tab(state)
-            with gr.Tab("🎛 LoRA Fine-Tuning", id="lora"):
+            with gr.Tab("LoRA Fine-Tuning", id="lora"):
                 build_lora_tab(state)
-            with gr.Tab("⚙ Settings & Hardware", id="settings"):
+            with gr.Tab("Settings & Hardware", id="settings"):
                 build_settings_tab(state)
 
         # ---- Dashboard quick-launch routing into workspaces ----
@@ -153,6 +154,7 @@ def create_app(state: AppState | None = None) -> tuple[gr.Blocks, AppState]:
                 hist_refs["selected_id_state"],
                 dash_refs["kpis_html"],
                 dash_refs["recent_gal"],
+                dash_refs["recent_empty"],
             ],
         )
 

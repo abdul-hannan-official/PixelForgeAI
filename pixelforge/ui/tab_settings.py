@@ -30,23 +30,23 @@ def _hardware_cards_html(state: AppState) -> str:
 
     return f"""
     <div class="pf-kpi-grid">
-      <div class="pf-kpi">
+      <div class="pf-kpi" title="Detected local compute accelerator">
         <div class="pf-kpi-label">{SVG_GPU} Compute Device</div>
         <div class="pf-kpi-value">{esc(info.name.replace('NVIDIA GeForce ', ''))}</div>
         <div class="pf-kpi-sub">{esc(cap)} · torch {esc(info.torch_version)} · {esc(cuda_str)}</div>
       </div>
-      <div class="pf-kpi">
+      <div class="pf-kpi" title="Available GPU VRAM and current PyTorch tensor allocation">
         <div class="pf-kpi-label">{SVG_SPARK} VRAM Telemetry</div>
         <div class="pf-kpi-value">{info.vram_free_gb:.2f} / {info.vram_total_gb:.2f} GB free</div>
         <div class="pf-kpi-sub">PyTorch allocated: {alloc_mb:.0f} MB</div>
         <div class="pf-bar"><div class="pf-bar-fill" style="width:{vram_pct}%"></div></div>
       </div>
-      <div class="pf-kpi">
+      <div class="pf-kpi" title="Currently resident diffusers pipeline and active memory profile">
         <div class="pf-kpi-label">{SVG_LAYERS} Loaded Pipeline</div>
         <div class="pf-kpi-value">{esc(loaded)}</div>
         <div class="pf-kpi-sub">Active profile: {esc(state.generator.profile)} (req: {esc(SETTINGS.memory_profile)})</div>
       </div>
-      <div class="pf-kpi">
+      <div class="pf-kpi" title="Active PixelForge data storage directory">
         <div class="pf-kpi-label">{SVG_DISK} Data Storage</div>
         <div class="pf-kpi-value">{free_gb:.1f} GB free</div>
         <div class="pf-kpi-sub">{esc(PATHS.root)}</div>
@@ -58,38 +58,60 @@ def _hardware_cards_html(state: AppState) -> str:
 
 def build_settings_tab(state: AppState) -> dict:
     with gr.Column(elem_classes=["pf-panel"]):
-        gr.HTML(section_header("Hardware & VRAM Telemetry", "Live CUDA device status and one-click VRAM release"))
-        hw_html = gr.HTML(_hardware_cards_html(state))
+        gr.HTML(
+            section_header(
+                "Hardware & VRAM Telemetry",
+                "Live CUDA status and one-click GPU memory release",
+                badge="CUDA Local",
+                icon="gpu",
+                badge_tone="cyan",
+            )
+        )
+        hw_html = gr.HTML(_hardware_cards_html(state), elem_classes=["pf-no-timer"])
         with gr.Row():
-            refresh_hw = gr.Button("↻ Refresh Telemetry", variant="secondary")
-            unload_btn = gr.Button("🧹 Unload Model & Free VRAM", variant="stop")
+            refresh_hw = gr.Button("Refresh Telemetry", variant="secondary")
+            unload_btn = gr.Button("Unload Model & Free VRAM", variant="stop")
 
     with gr.Row(equal_height=False):
         with gr.Column(scale=5, elem_classes=["pf-panel"]):
-            gr.HTML(section_header("Memory Profile", "Tune how PixelForge uses your 4 GB GTX 1050"))
+            gr.HTML(
+                section_header(
+                    "Memory Profile",
+                    "Control how pipeline components are staged on your 4 GB GPU",
+                    icon="lora",
+                )
+            )
             profile_dd = gr.Dropdown(
                 choices=["auto", *PROFILES],
                 value=SETTINGS.memory_profile,
                 label="Active Memory Profile",
+                info="auto selects low_vram on 4 GB cards; balanced fits 512² at 2.72 GB VRAM.",
             )
             profile_guide = "\n".join(f"- **`{k}`** — {v}" for k, v in PROFILE_HELP.items())
             gr.Markdown(profile_guide, elem_classes=["pf-meta-card"])
 
         with gr.Column(scale=7, elem_classes=["pf-panel"]):
-            gr.HTML(section_header("Studio Defaults & Data Directory", f"Persisted to {CONFIG_FILE.name}"))
+            gr.HTML(
+                section_header(
+                    "Studio Defaults & Data Directory",
+                    f"Persisted locally to {CONFIG_FILE.name}",
+                    icon="settings",
+                )
+            )
             data_dir_in = gr.Textbox(
                 value=SETTINGS.data_dir,
-                label="Data Directory (models, outputs, datasets, checkpoints — restart to apply changes)",
+                label="Data Directory",
+                info="Location for models, outputs, datasets, and checkpoints (restart app after changing).",
             )
             with gr.Row():
-                def_w = gr.Slider(256, 768, value=SETTINGS.default_width, step=8, label="Default Width")
-                def_h = gr.Slider(256, 768, value=SETTINGS.default_height, step=8, label="Default Height")
+                def_w = gr.Slider(256, 768, value=SETTINGS.default_width, step=8, label="Default Width (px)")
+                def_h = gr.Slider(256, 768, value=SETTINGS.default_height, step=8, label="Default Height (px)")
             with gr.Row():
                 def_steps = gr.Slider(4, 50, value=SETTINGS.default_steps, step=1, label="Default Steps")
-                def_cfg = gr.Slider(1.0, 15.0, value=SETTINGS.default_guidance, step=0.5, label="Default CFG")
+                def_cfg = gr.Slider(1.0, 15.0, value=SETTINGS.default_guidance, step=0.5, label="Default CFG Scale")
                 def_sampler = gr.Dropdown(choices=SAMPLER_NAMES, value=SETTINGS.default_sampler, label="Default Sampler")
 
-            save_btn = gr.Button("💾 Apply & Save Settings to config.yaml", variant="primary")
+            save_btn = gr.Button("Apply & Save Settings to config.yaml", variant="primary")
             msg_md = gr.Markdown("Settings loaded from active studio configuration.", elem_classes=["pf-status-bar"])
 
     def _unload():
@@ -110,7 +132,7 @@ def build_settings_tab(state: AppState) -> dict:
         SETTINGS.save()
         active = state.generator.set_profile(prof)
         restart_note = " Restart PixelForge for the new data directory to take effect." if SETTINGS.data_dir != prev_dir else ""
-        return _hardware_cards_html(state), f"✅ Saved to `config.yaml`. Active profile is now **`{active}`**.{restart_note}"
+        return _hardware_cards_html(state), f"**Saved** to `config.yaml`. Active profile is now **`{active}`**.{restart_note}"
 
     refresh_hw.click(lambda: _hardware_cards_html(state), outputs=[hw_html])
     unload_btn.click(_unload, outputs=[hw_html, msg_md])

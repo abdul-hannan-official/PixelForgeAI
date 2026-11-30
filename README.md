@@ -69,4 +69,5 @@ and LoRA fine-tuning run locally on your machine.
 - [Hardware & Benchmark Report](HARDWARE_REPORT.md) — full system audit & measured benchmarks
 - [Project Plan](PROJECT_PLAN.md) — architecture, pinned versions, and milestone log
 - [Final Audit Report](FINAL_AUDIT_REPORT.md) — independent production-readiness audit results
-- [UI Redesign Report](UI_REDESIGN_REPORT.md) — obsidian dark studio redesign details & visual inspection log
+- [UI Redesign Report](UI_REDESIGN_REPORT.md) — initial dark studio redesign log
+- [Skill-Based UI Redesign Report](SKILL_BASED_UI_REDESIGN_REPORT.md) — UI/UX Pro Max design-system implementation (`design-system/pixelforge-ai/MASTER.md`)
