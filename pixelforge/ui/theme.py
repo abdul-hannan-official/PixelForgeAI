@@ -1,22 +1,13 @@
-"""PixelForge AI Design System — built with UI/UX Pro Max (MASTER.md).
+"""PixelForge AI Design System — UI UX Pro Max × macOS Dual-Mode Glassmorphism.
 
-Design System Tokens (design-system/pixelforge-ai/MASTER.md):
-- Style: Minimalism & Swiss Style + Dark Mode (OLED-tuned slate)
-- Palette ("Editor violet + filter cyan on dark"):
-    --color-background:        #0F172A (outer canvas #0B1120)
-    --color-card:              #192134
-    --color-muted:             #171939
-    --color-primary:           #7C3AED (Editor Violet — creative CTAs, active ring)
-    --color-secondary:         #6366F1 (Indigo)
-    --color-accent:            #0891B2 / #22D3EE (Filter Cyan — telemetry, progress, focus)
-    --color-foreground:        #FFFFFF / #F8FAFC
-    --color-muted-foreground:  #94A3B8 (>= 4.9:1 contrast on #192134, >= 7.0:1 on #0F172A)
-    --color-border:            rgba(255, 255, 255, 0.08)
-    --color-destructive:       #DC2626
-- Typography: Inter precision scale + monospace tabular-nums (100% local offline stack).
-- Icons: Consistent 1.75px-stroke vector SVGs with aria-hidden="true" (zero emojis).
-- Interaction: Smooth 180-220ms color/border/shadow transitions (zero layout-shifting hover jitter),
-  WCAG 2.2 2px focus-visible outlines, and prefers-reduced-motion support.
+Visual DNA inspired directly by the UI UX Pro Max web interface & macOS glass:
+- Signature dual-orb ambient aurora background (Royal Blue left + Warm Sunset Orange right)
+  in BOTH Dark Mode (#060913) and Light Mode (#F6F8FC)
+- Floating macOS translucent pill navbar with live Sun/Moon Dark & Light switcher
+- Frosted glass surfaces (`backdrop-filter: blur(24px) saturate(170%)`), crisp hairline borders,
+  specular top-edge highlights, and soft-blue feature tag pills
+- Signature Blue -> Warm Orange gradient hero display typography + JetBrains Mono telemetry
+- 1.5px stroke inline vector SVGs (zero emojis), WCAG >= 4.5:1 contrast, reduced-motion safe
 """
 from __future__ import annotations
 
@@ -27,21 +18,21 @@ import gradio as gr
 
 
 # --------------------------------------------------------------------------- #
-# Consistent 1.75px-stroke Vector SVG Icon Set (100% offline, zero emojis)
+# Crisp 1.5px-stroke Vector SVG Icon Set (100% offline, zero emojis)
 # --------------------------------------------------------------------------- #
 SVG_LOGO = """
-<svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<svg width="28" height="28" viewBox="0 0 34 34" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="pfBrandGrad" x1="0" y1="0" x2="34" y2="34" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#7C3AED"/>
+      <stop offset="0%" stop-color="#2563EB"/>
       <stop offset="55%" stop-color="#6366F1"/>
-      <stop offset="100%" stop-color="#0891B2"/>
+      <stop offset="100%" stop-color="#F97316"/>
     </linearGradient>
   </defs>
-  <rect width="34" height="34" rx="9" fill="url(#pfBrandGrad)"/>
-  <path d="M10 12.2L17 8L24 12.2V20.8L17 25L10 20.8V12.2Z" stroke="#FFFFFF" stroke-width="1.75" stroke-linejoin="round" fill="rgba(255,255,255,0.12)"/>
-  <path d="M17 8V16.5M17 16.5L24 12.2M17 16.5L10 12.2" stroke="rgba(255,255,255,0.65)" stroke-width="1.4" stroke-linecap="round"/>
-  <circle cx="17" cy="16.5" r="2.5" fill="#22D3EE"/>
+  <rect width="34" height="34" rx="17" fill="url(#pfBrandGrad)"/>
+  <path d="M10.5 12.5L17 8.5L23.5 12.5V20.5L17 24.5L10.5 20.5V12.5Z" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round" fill="rgba(255,255,255,0.15)"/>
+  <path d="M17 8.5V16.5M17 16.5L23.5 12.5M17 16.5L10.5 12.5" stroke="rgba(255,255,255,0.75)" stroke-width="1.25" stroke-linecap="round"/>
+  <circle cx="17" cy="16.5" r="2.3" fill="#FFFFFF"/>
 </svg>
 """
 
@@ -63,6 +54,8 @@ _ICON_PATHS: dict[str, str] = {
     "activity": '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>',
     "upload": '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
     "checkpoint": '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>',
+    "sun": '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+    "moon": '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
 }
 
 
@@ -71,7 +64,7 @@ def svg_icon(name: str, size: int = 16, cls: str = "") -> str:
     c = f' class="{cls}"' if cls else ""
     return (
         f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" '
-        f'stroke="currentColor" stroke-width="1.75" stroke-linecap="round" '
+        f'stroke="currentColor" stroke-width="1.5" stroke-linecap="round" '
         f'stroke-linejoin="round" aria-hidden="true"{c}>{body}</svg>'
     )
 
@@ -79,8 +72,8 @@ def svg_icon(name: str, size: int = 16, cls: str = "") -> str:
 def _svg_data_uri(name: str) -> str:
     body = _ICON_PATHS[name]
     raw = (
-        '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" '
-        'fill="none" stroke="black" stroke-width="1.85" stroke-linecap="round" '
+        '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" '
+        'fill="none" stroke="black" stroke-width="1.55" stroke-linecap="round" '
         f'stroke-linejoin="round">{body}</svg>'
     )
     return "data:image/svg+xml," + urllib.parse.quote(raw, safe="")
@@ -93,6 +86,8 @@ SVG_LAYERS = svg_icon("models", 16)
 SVG_IMAGE = svg_icon("history", 16)
 SVG_DISK = svg_icon("disk", 16)
 SVG_SHIELD = svg_icon("shield", 16)
+SVG_SUN = svg_icon("sun", 15, "pf-ic-sun")
+SVG_MOON = svg_icon("moon", 15, "pf-ic-moon")
 
 
 def esc(val) -> str:
@@ -101,39 +96,43 @@ def esc(val) -> str:
 
 def section_header(
     title: str,
-    subtitle: str,
+    subtitle: str = "",
     badge: str = "",
     icon: str = "",
-    badge_tone: str = "cyan",
+    badge_tone: str = "blue",
 ) -> str:
-    ic_html = f"<span class='pf-section-ic'>{svg_icon(icon, 17)}</span>" if icon else ""
+    ic_html = f"<span class='pf-section-ic'>{svg_icon(icon, 16)}</span>" if icon else ""
     tone_cls = {
+        "blue": "pf-pill-blue",
         "cyan": "pf-pill-cyan",
         "violet": "pf-pill-violet",
         "emerald": "pf-pill-emerald",
         "amber": "pf-pill-amber",
-    }.get(badge_tone, "pf-pill-cyan")
+    }.get(badge_tone, "pf-pill-blue")
     badge_html = f"<span class='pf-pill {tone_cls}'>{esc(badge)}</span>" if badge else ""
+    sub_html = f"<div class='pf-section-sub'>{esc(subtitle)}</div>" if subtitle else ""
     return (
         "<div class='pf-section-head'>"
         "  <div class='pf-section-head-main'>"
         f"    {ic_html}"
-        "    <div>"
-        f"      <div class='pf-section-title'>{esc(title)} {badge_html}</div>"
-        f"      <div class='pf-section-sub'>{esc(subtitle)}</div>"
+        "    <div class='pf-section-copy'>"
+        f"      <div class='pf-section-title'>{esc(title)}</div>"
+        f"      {sub_html}"
         "    </div>"
         "  </div>"
+        f"  {badge_html}"
         "</div>"
     )
 
 
-def empty_state(icon: str, title: str, description: str, hint: str = "") -> str:
+def empty_state(icon: str, title: str, description: str = "", hint: str = "") -> str:
+    desc_html = f"<div class='pf-empty-desc'>{esc(description)}</div>" if description else ""
     hint_html = f"<div class='pf-empty-hint'>{esc(hint)}</div>" if hint else ""
     return (
         "<div class='pf-empty'>"
-        f"  <div class='pf-empty-ic'>{svg_icon(icon, 24)}</div>"
+        f"  <div class='pf-empty-ic'>{svg_icon(icon, 22)}</div>"
         f"  <div class='pf-empty-title'>{esc(title)}</div>"
-        f"  <div class='pf-empty-desc'>{esc(description)}</div>"
+        f"  {desc_html}"
         f"  {hint_html}"
         "</div>"
     )
@@ -144,134 +143,163 @@ def status_callout(tone: str, title: str, body: str, icon: str = "") -> str:
     ic_name = icon or {"success": "check", "error": "alert", "warning": "alert", "info": "info"}.get(tone, "info")
     return (
         f"<div class='pf-callout pf-callout-{tone}' role='{role}' aria-live='polite'>"
-        f"  <span class='pf-callout-ic'>{svg_icon(ic_name, 16)}</span>"
+        f"  <span class='pf-callout-ic'>{svg_icon(ic_name, 15)}</span>"
         f"  <div><b>{esc(title)}</b> — {esc(body)}</div>"
         "</div>"
     )
 
 
 def build_studio_theme() -> gr.themes.Base:
-    """Gradio 6 theme wired directly to UI/UX Pro Max MASTER.md tokens."""
-    sans = gr.themes.Font("Inter")
-    mono = gr.themes.Font("Cascadia Code")
+    """Gradio 6 Dual-Mode (Light + Dark) UI UX Pro Max × macOS Glassmorphism theme."""
+    sans = gr.themes.Font("Plus Jakarta Sans")
+    mono = gr.themes.Font("JetBrains Mono")
     theme = gr.themes.Base(
-        primary_hue=gr.themes.colors.violet,
-        secondary_hue=gr.themes.colors.cyan,
+        primary_hue=gr.themes.colors.blue,
+        secondary_hue=gr.themes.colors.indigo,
         neutral_hue=gr.themes.colors.slate,
-        font=[sans, "Segoe UI Variable", "Segoe UI", "system-ui", "-apple-system", "sans-serif"],
-        font_mono=[mono, "Fira Code", "Consolas", "ui-monospace", "monospace"],
+        font=[sans, "Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI Variable", "Segoe UI", "sans-serif"],
+        font_mono=[mono, "Cascadia Code", "Consolas", "ui-monospace", "monospace"],
         radius_size=gr.themes.sizes.radius_md,
-        spacing_size=gr.themes.sizes.spacing_sm,  # Density 8/10
-        text_size=gr.themes.sizes.text_md,
+        spacing_size=gr.themes.sizes.spacing_sm,
+        text_size=gr.themes.sizes.text_sm,
     )
     tokens = dict(
-        body_background_fill="#0B1120",
-        body_background_fill_dark="#0B1120",
-        body_text_color="#F8FAFC",
-        body_text_color_dark="#F8FAFC",
-        body_text_color_subdued="#94A3B8",
-        body_text_color_subdued_dark="#94A3B8",
-        background_fill_primary="#0F172A",
-        background_fill_primary_dark="#0F172A",
-        background_fill_secondary="#192134",
-        background_fill_secondary_dark="#192134",
-        block_background_fill="#192134",
-        block_background_fill_dark="#192134",
-        block_border_color="rgba(255, 255, 255, 0.08)",
-        block_border_color_dark="rgba(255, 255, 255, 0.08)",
+        # ---- Light Mode (UI UX Pro Max Light Frosted Glass) ----
+        body_background_fill="#F6F8FC",
+        body_text_color="#0F172A",
+        body_text_color_subdued="#475569",
+        background_fill_primary="rgba(255, 255, 255, 0.80)",
+        background_fill_secondary="rgba(248, 250, 252, 0.74)",
+        block_background_fill="rgba(255, 255, 255, 0.76)",
+        block_border_color="rgba(15, 23, 42, 0.08)",
         block_border_width="1px",
-        block_label_background_fill="#151D2F",
-        block_label_background_fill_dark="#151D2F",
-        block_label_text_color="#CBD5E1",
-        block_label_text_color_dark="#CBD5E1",
-        block_title_text_color="#F8FAFC",
-        block_title_text_color_dark="#F8FAFC",
-        block_shadow="0 4px 16px rgba(2, 6, 23, 0.35)",
-        block_shadow_dark="0 4px 16px rgba(2, 6, 23, 0.35)",
-        panel_background_fill="#192134",
-        panel_background_fill_dark="#192134",
-        panel_border_color="rgba(255, 255, 255, 0.08)",
-        panel_border_color_dark="rgba(255, 255, 255, 0.08)",
-        border_color_primary="rgba(255, 255, 255, 0.10)",
-        border_color_primary_dark="rgba(255, 255, 255, 0.10)",
-        border_color_accent="#7C3AED",
-        border_color_accent_dark="#7C3AED",
-        input_background_fill="#111827",
-        input_background_fill_dark="#111827",
-        input_background_fill_focus="#131C31",
-        input_background_fill_focus_dark="#131C31",
-        input_border_color="rgba(148, 163, 184, 0.22)",
-        input_border_color_dark="rgba(148, 163, 184, 0.22)",
-        input_border_color_focus="#7C3AED",
-        input_border_color_focus_dark="#7C3AED",
-        input_placeholder_color="#94A3B8",
-        input_placeholder_color_dark="#94A3B8",
-        button_primary_background_fill="linear-gradient(135deg, #7C3AED 0%, #6366F1 100%)",
-        button_primary_background_fill_dark="linear-gradient(135deg, #7C3AED 0%, #6366F1 100%)",
-        button_primary_background_fill_hover="linear-gradient(135deg, #8B5CF6 0%, #7579F7 100%)",
-        button_primary_background_fill_hover_dark="linear-gradient(135deg, #8B5CF6 0%, #7579F7 100%)",
-        button_primary_border_color="#8B5CF6",
-        button_primary_border_color_dark="#8B5CF6",
+        block_label_background_fill="rgba(241, 245, 249, 0.86)",
+        block_label_text_color="#334155",
+        block_title_text_color="#0F172A",
+        block_shadow="0 10px 30px rgba(15, 23, 42, 0.06)",
+        panel_background_fill="rgba(255, 255, 255, 0.76)",
+        panel_border_color="rgba(15, 23, 42, 0.08)",
+        border_color_primary="rgba(15, 23, 42, 0.10)",
+        border_color_accent="#2563EB",
+        input_background_fill="rgba(255, 255, 255, 0.90)",
+        input_background_fill_focus="#FFFFFF",
+        input_border_color="rgba(15, 23, 42, 0.12)",
+        input_border_color_focus="#2563EB",
+        input_placeholder_color="#64748B",
+        button_primary_background_fill="linear-gradient(180deg, #3B82F6 0%, #2563EB 100%)",
+        button_primary_background_fill_hover="linear-gradient(180deg, #60A5FA 0%, #2563EB 100%)",
+        button_primary_border_color="rgba(37, 99, 235, 0.65)",
         button_primary_text_color="#FFFFFF",
+        button_secondary_background_fill="rgba(255, 255, 255, 0.86)",
+        button_secondary_background_fill_hover="#FFFFFF",
+        button_secondary_border_color="rgba(15, 23, 42, 0.10)",
+        button_secondary_text_color="#0F172A",
+        button_cancel_background_fill="rgba(239, 68, 68, 0.10)",
+        button_cancel_background_fill_hover="rgba(239, 68, 68, 0.18)",
+        button_cancel_border_color="rgba(239, 68, 68, 0.34)",
+        button_cancel_text_color="#B91C1C",
+        checkbox_background_color="rgba(255, 255, 255, 0.92)",
+        checkbox_background_color_selected="#2563EB",
+        checkbox_border_color="rgba(15, 23, 42, 0.24)",
+        checkbox_border_color_selected="#2563EB",
+        slider_color="#2563EB",
+        table_even_background_fill="rgba(248, 250, 252, 0.72)",
+        table_odd_background_fill="rgba(255, 255, 255, 0.88)",
+        table_row_focus="rgba(37, 99, 235, 0.08)",
+        code_background_fill="#0F172A",
+        color_accent="#2563EB",
+        color_accent_soft="rgba(37, 99, 235, 0.12)",
+
+        # ---- Dark Mode (UI UX Pro Max Dark Aurora Glass) ----
+        body_background_fill_dark="#060913",
+        body_text_color_dark="#F8FAFC",
+        body_text_color_subdued_dark="#94A3B8",
+        background_fill_primary_dark="rgba(17, 24, 39, 0.62)",
+        background_fill_secondary_dark="rgba(15, 23, 42, 0.52)",
+        block_background_fill_dark="rgba(17, 24, 39, 0.56)",
+        block_border_color_dark="rgba(255, 255, 255, 0.11)",
+        block_label_background_fill_dark="rgba(30, 41, 59, 0.72)",
+        block_label_text_color_dark="#CBD5E1",
+        block_title_text_color_dark="#F8FAFC",
+        block_shadow_dark="0 14px 38px rgba(2, 6, 23, 0.50)",
+        panel_background_fill_dark="rgba(17, 24, 39, 0.56)",
+        panel_border_color_dark="rgba(255, 255, 255, 0.11)",
+        border_color_primary_dark="rgba(255, 255, 255, 0.11)",
+        border_color_accent_dark="#3B82F6",
+        input_background_fill_dark="rgba(10, 15, 29, 0.72)",
+        input_background_fill_focus_dark="rgba(15, 23, 42, 0.90)",
+        input_border_color_dark="rgba(255, 255, 255, 0.12)",
+        input_border_color_focus_dark="#60A5FA",
+        input_placeholder_color_dark="#64748B",
+        button_primary_background_fill_dark="linear-gradient(180deg, #3B82F6 0%, #2563EB 100%)",
+        button_primary_background_fill_hover_dark="linear-gradient(180deg, #60A5FA 0%, #3B82F6 100%)",
+        button_primary_border_color_dark="rgba(96, 165, 250, 0.55)",
         button_primary_text_color_dark="#FFFFFF",
-        button_secondary_background_fill="#1E293B",
-        button_secondary_background_fill_dark="#1E293B",
-        button_secondary_background_fill_hover="#273549",
-        button_secondary_background_fill_hover_dark="#273549",
-        button_secondary_border_color="rgba(148, 163, 184, 0.24)",
-        button_secondary_border_color_dark="rgba(148, 163, 184, 0.24)",
-        button_secondary_text_color="#F1F5F9",
+        button_secondary_background_fill_dark="rgba(255, 255, 255, 0.06)",
+        button_secondary_background_fill_hover_dark="rgba(255, 255, 255, 0.12)",
+        button_secondary_border_color_dark="rgba(255, 255, 255, 0.13)",
         button_secondary_text_color_dark="#F1F5F9",
-        button_cancel_background_fill="rgba(220, 38, 38, 0.16)",
-        button_cancel_background_fill_dark="rgba(220, 38, 38, 0.16)",
-        button_cancel_background_fill_hover="rgba(220, 38, 38, 0.28)",
-        button_cancel_background_fill_hover_dark="rgba(220, 38, 38, 0.28)",
-        button_cancel_border_color="rgba(248, 113, 113, 0.45)",
-        button_cancel_border_color_dark="rgba(248, 113, 113, 0.45)",
-        button_cancel_text_color="#FECACA",
+        button_cancel_background_fill_dark="rgba(239, 68, 68, 0.14)",
+        button_cancel_background_fill_hover_dark="rgba(239, 68, 68, 0.24)",
+        button_cancel_border_color_dark="rgba(248, 113, 113, 0.40)",
         button_cancel_text_color_dark="#FECACA",
-        checkbox_background_color="#111827",
-        checkbox_background_color_dark="#111827",
-        checkbox_background_color_selected="#7C3AED",
-        checkbox_background_color_selected_dark="#7C3AED",
-        checkbox_border_color="rgba(148, 163, 184, 0.35)",
-        checkbox_border_color_dark="rgba(148, 163, 184, 0.35)",
-        checkbox_border_color_selected="#8B5CF6",
-        checkbox_border_color_selected_dark="#8B5CF6",
-        slider_color="#0891B2",
-        slider_color_dark="#22D3EE",
-        table_even_background_fill="#131B2E",
-        table_even_background_fill_dark="#131B2E",
-        table_odd_background_fill="#192134",
-        table_odd_background_fill_dark="#192134",
-        table_row_focus="#222F4A",
-        table_row_focus_dark="#222F4A",
-        code_background_fill="#0B1120",
-        code_background_fill_dark="#0B1120",
-        color_accent="#0891B2",
-        color_accent_soft="rgba(8, 145, 178, 0.18)",
-        color_accent_soft_dark="rgba(8, 145, 178, 0.18)",
-        shadow_drop="0 4px 12px rgba(2, 6, 23, 0.35)",
-        shadow_drop_lg="0 12px 28px rgba(2, 6, 23, 0.48)",
+        checkbox_background_color_dark="rgba(10, 15, 29, 0.78)",
+        checkbox_background_color_selected_dark="#3B82F6",
+        checkbox_border_color_dark="rgba(255, 255, 255, 0.24)",
+        checkbox_border_color_selected_dark="#60A5FA",
+        slider_color_dark="#3B82F6",
+        table_even_background_fill_dark="rgba(15, 23, 42, 0.48)",
+        table_odd_background_fill_dark="rgba(30, 41, 59, 0.36)",
+        table_row_focus_dark="rgba(59, 130, 246, 0.16)",
+        code_background_fill_dark="#060913",
+        color_accent_soft_dark="rgba(59, 130, 246, 0.18)",
+        shadow_drop="0 8px 24px rgba(2, 6, 23, 0.16)",
+        shadow_drop_lg="0 16px 42px rgba(2, 6, 23, 0.30)",
     )
     return theme.set(**tokens)
 
 
-FORCE_DARK_JS = """
+# Live Dark / Light Mode controller (persisted in localStorage, instant flip)
+THEME_TOGGLE_JS = """
 () => {
-  document.documentElement.classList.add('dark');
-  document.body.classList.add('dark');
+  const applyMode = (mode) => {
+    const isDark = mode !== 'light';
+    document.documentElement.classList.toggle('dark', isDark);
+    document.body.classList.toggle('dark', isDark);
+    document.documentElement.classList.toggle('pf-light', !isDark);
+    document.body.classList.toggle('pf-light', !isDark);
+    const btn = document.getElementById('pf-theme-toggle');
+    if (btn) {
+      btn.setAttribute('aria-pressed', String(!isDark));
+      btn.setAttribute('title', isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode');
+    }
+  };
+  let saved = 'dark';
+  try { saved = localStorage.getItem('pf-theme') || 'dark'; } catch (e) {}
+  applyMode(saved);
+  if (!window.__pfThemeBound) {
+    window.__pfThemeBound = true;
+    document.addEventListener('click', (ev) => {
+      const btn = ev.target && ev.target.closest ? ev.target.closest('#pf-theme-toggle') : null;
+      if (!btn) return;
+      const next = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+      try { localStorage.setItem('pf-theme', next); } catch (e) {}
+      applyMode(next);
+    });
+  }
 }
 """
+
+FORCE_DARK_JS = THEME_TOGGLE_JS
 
 
 _TAB_ICON_CSS = "\n".join(
     f""".pf-main-tabs [role="tablist"] > button[role="tab"]:nth-of-type({idx})::before {{
     content: "";
     display: inline-block;
-    width: 15px;
-    height: 15px;
-    margin-right: 7px;
+    width: 14px;
+    height: 14px;
+    margin-right: 6px;
     flex-shrink: 0;
     background-color: currentColor;
     -webkit-mask: url("{_svg_data_uri(icon_name)}") no-repeat center / contain;
@@ -285,432 +313,589 @@ _TAB_ICON_CSS = "\n".join(
 
 
 STUDIO_CSS = f"""
-/* ==================== UI/UX Pro Max MASTER.md Tokens ==================== */
-:root, .dark {{
-    color-scheme: dark;
-    --color-primary: #7C3AED;
-    --color-primary-bright: #A78BFA;
-    --color-secondary: #6366F1;
-    --color-accent: #0891B2;
-    --color-accent-bright: #22D3EE;
-    --color-background: #0F172A;
-    --color-canvas: #0B1120;
-    --color-card: #192134;
-    --color-card-elevated: #1E293B;
-    --color-muted: #171939;
-    --color-foreground: #F8FAFC;
-    --color-muted-foreground: #94A3B8;
-    --color-border: rgba(255, 255, 255, 0.08);
-    --color-border-hover: rgba(255, 255, 255, 0.16);
-    --color-destructive: #DC2626;
-    --color-emerald: #22C55E;
-    --color-amber: #F59E0B;
-    --color-ring: #7C3AED;
-
-    /* Density 8/10 Spacing Scale (MASTER.md) */
-    --space-xs: 2px;
-    --space-sm: 4px;
-    --space-md: 8px;
-    --space-lg: 12px;
-    --space-xl: 16px;
-    --space-2xl: 24px;
-    --space-3xl: 32px;
-
-    --radius-sm: 6px;
-    --radius-md: 10px;
-    --radius-lg: 14px;
+/* ==================== UI UX Pro Max × macOS Dual-Mode Glassmorphism ==================== */
+:root {{
+    /* Light Mode — Frosted White Glass over Soft Blue + Warm Peach Aurora Orbs */
+    color-scheme: light;
+    --pf-canvas: #F6F8FC;
+    --pf-bg-mesh:
+        radial-gradient(680px 460px at 26% 18%, rgba(59, 130, 246, 0.24), transparent 64%),
+        radial-gradient(620px 440px at 74% 22%, rgba(251, 146, 60, 0.22), transparent 64%),
+        radial-gradient(560px 380px at 50% 94%, rgba(99, 102, 241, 0.12), transparent 66%),
+        #F6F8FC;
+    --pf-glass: rgba(255, 255, 255, 0.74);
+    --pf-glass-strong: rgba(255, 255, 255, 0.86);
+    --pf-glass-hover: rgba(255, 255, 255, 0.94);
+    --pf-glass-subtle: rgba(255, 255, 255, 0.56);
+    --pf-border: rgba(15, 23, 42, 0.08);
+    --pf-border-hover: rgba(37, 99, 235, 0.34);
+    --pf-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    --pf-shadow: 0 10px 32px rgba(15, 23, 42, 0.07), 0 2px 6px rgba(15, 23, 42, 0.04);
+    --pf-shadow-hover: 0 16px 40px rgba(15, 23, 42, 0.10), 0 4px 12px rgba(37, 99, 235, 0.10);
+    --pf-text: #0F172A;
+    --pf-muted: #475569;
+    --pf-accent: #2563EB;
+    --pf-accent-bright: #3B82F6;
+    --pf-accent-soft: rgba(37, 99, 235, 0.11);
+    --pf-warm: #EA580C;
+    --pf-cyan: #0284C7;
+    --pf-emerald: #059669;
+    --pf-amber: #D97706;
+    --pf-bar-track: rgba(15, 23, 42, 0.08);
+    --pf-code-bg: rgba(15, 23, 42, 0.06);
+    --pf-code-text: #1D4ED8;
+    --pf-pill-bg: rgba(255, 255, 255, 0.84);
+    --pf-pill-text: #1E293B;
+    --pf-pill-blue-bg: rgba(37, 99, 235, 0.11);
+    --pf-pill-blue-bd: rgba(37, 99, 235, 0.26);
+    --pf-pill-blue-tx: #1D4ED8;
+    --pf-pill-violet-bg: rgba(99, 102, 241, 0.11);
+    --pf-pill-violet-bd: rgba(99, 102, 241, 0.26);
+    --pf-pill-violet-tx: #4338CA;
+    --pf-pill-cyan-bg: rgba(2, 132, 199, 0.10);
+    --pf-pill-cyan-bd: rgba(2, 132, 199, 0.25);
+    --pf-pill-cyan-tx: #0369A1;
+    --pf-pill-emerald-bg: rgba(5, 150, 105, 0.11);
+    --pf-pill-emerald-bd: rgba(5, 150, 105, 0.26);
+    --pf-pill-emerald-tx: #047857;
+    --pf-pill-amber-bg: rgba(217, 119, 6, 0.12);
+    --pf-pill-amber-bd: rgba(217, 119, 6, 0.28);
+    --pf-pill-amber-tx: #B45309;
+    --pf-tab-active-bg: #FFFFFF;
+    --pf-tab-active-text: #0F172A;
+    --pf-tab-active-shadow: 0 3px 12px rgba(15, 23, 42, 0.09), inset 0 1px 0 #FFFFFF;
+    --pf-blur: blur(24px) saturate(180%);
+    --pf-radius-md: 12px;
+    --pf-radius-lg: 16px;
     --transition-fast: 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }}
 
-body, .gradio-container {{
-    background:
-        radial-gradient(960px 360px at 8% -6%, rgba(124, 58, 237, 0.15), transparent 60%),
-        radial-gradient(880px 340px at 92% -8%, rgba(8, 145, 178, 0.14), transparent 58%),
-        var(--color-canvas) !important;
-    color: var(--color-foreground) !important;
-    min-height: 100vh;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+:root.dark, .dark {{
+    /* Dark Mode — Deep Midnight Glass over Iconic Royal Blue + Warm Sunset Orange Aurora Orbs */
+    color-scheme: dark;
+    --pf-canvas: #060913;
+    --pf-bg-mesh:
+        radial-gradient(640px 460px at 26% 26%, rgba(37, 99, 235, 0.44), transparent 64%),
+        radial-gradient(600px 440px at 74% 30%, rgba(234, 88, 12, 0.34), transparent 62%),
+        radial-gradient(560px 380px at 80% 88%, rgba(6, 182, 212, 0.16), transparent 64%),
+        radial-gradient(520px 360px at 18% 88%, rgba(99, 102, 241, 0.18), transparent 66%),
+        #060913;
+    --pf-glass: rgba(17, 24, 39, 0.56);
+    --pf-glass-strong: rgba(15, 23, 42, 0.74);
+    --pf-glass-hover: rgba(30, 41, 59, 0.70);
+    --pf-glass-subtle: rgba(15, 23, 42, 0.42);
+    --pf-border: rgba(255, 255, 255, 0.11);
+    --pf-border-hover: rgba(96, 165, 250, 0.44);
+    --pf-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    --pf-shadow: 0 16px 42px rgba(2, 6, 23, 0.52), 0 2px 8px rgba(2, 6, 23, 0.30);
+    --pf-shadow-hover: 0 20px 48px rgba(2, 6, 23, 0.62), 0 0 0 1px rgba(96, 165, 250, 0.18);
+    --pf-text: #F8FAFC;
+    --pf-muted: #94A3B8;
+    --pf-accent: #3B82F6;
+    --pf-accent-bright: #60A5FA;
+    --pf-accent-soft: rgba(59, 130, 246, 0.16);
+    --pf-warm: #FB923C;
+    --pf-cyan: #38BDF8;
+    --pf-emerald: #34D399;
+    --pf-amber: #FBBF24;
+    --pf-bar-track: rgba(255, 255, 255, 0.09);
+    --pf-code-bg: rgba(6, 9, 19, 0.72);
+    --pf-code-text: #93C5FD;
+    --pf-pill-bg: rgba(255, 255, 255, 0.07);
+    --pf-pill-text: #E2E8F0;
+    --pf-pill-blue-bg: rgba(59, 130, 246, 0.16);
+    --pf-pill-blue-bd: rgba(96, 165, 250, 0.34);
+    --pf-pill-blue-tx: #93C5FD;
+    --pf-pill-violet-bg: rgba(99, 102, 241, 0.18);
+    --pf-pill-violet-bd: rgba(129, 140, 248, 0.34);
+    --pf-pill-violet-tx: #C7D2FE;
+    --pf-pill-cyan-bg: rgba(6, 182, 212, 0.15);
+    --pf-pill-cyan-bd: rgba(56, 189, 248, 0.32);
+    --pf-pill-cyan-tx: #BAE6FD;
+    --pf-pill-emerald-bg: rgba(16, 185, 129, 0.15);
+    --pf-pill-emerald-bd: rgba(52, 211, 153, 0.34);
+    --pf-pill-emerald-tx: #A7F3D0;
+    --pf-pill-amber-bg: rgba(245, 158, 11, 0.15);
+    --pf-pill-amber-bd: rgba(251, 191, 36, 0.34);
+    --pf-pill-amber-tx: #FDE68A;
+    --pf-tab-active-bg: linear-gradient(180deg, #3B82F6 0%, #2563EB 100%);
+    --pf-tab-active-text: #FFFFFF;
+    --pf-tab-active-shadow: 0 4px 16px rgba(37, 99, 235, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    --pf-blur: blur(24px) saturate(170%);
 }}
 
+html, body, gradio-app, .gradio-container {{
+    background: var(--pf-bg-mesh) !important;
+    background-attachment: fixed !important;
+    color: var(--pf-text) !important;
+    min-height: 100vh;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    transition: color 200ms ease;
+}}
+.gradio-container > .main, .gradio-container .contain {{
+    background: transparent !important;
+    color: var(--pf-text) !important;
+}}
+
+.gradio-container,
+.gradio-container > .main,
+.gradio-container .contain {{
+    width: 100% !important;
+    max-width: 1480px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+}}
 .gradio-container {{
-    max-width: 1520px !important;
-    margin: 0 auto !important;
-    padding: var(--space-lg) var(--space-2xl) var(--space-3xl) var(--space-2xl) !important;
+    padding: 14px 24px 36px 24px !important;
 }}
 @media (max-width: 900px) {{
     .gradio-container {{
-        padding: var(--space-md) var(--space-lg) var(--space-2xl) var(--space-lg) !important;
+        padding: 10px 14px 24px 14px !important;
     }}
 }}
 
 footer, .built-with {{ display: none !important; }}
 
-/* WCAG 2.2 visible focus indicators & pointer discipline */
 button, a, select, input[type="checkbox"], input[type="radio"], [role="tab"], [role="button"] {{
     cursor: pointer !important;
 }}
 button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, [tabindex]:focus-visible {{
-    outline: 2px solid var(--color-accent-bright) !important;
+    outline: 2px solid var(--pf-accent) !important;
     outline-offset: 2px !important;
 }}
 
-/* Custom sleek dark scrollbars */
-::-webkit-scrollbar {{ width: 8px; height: 8px; }}
-::-webkit-scrollbar-track {{ background: #0B1120; }}
-::-webkit-scrollbar-thumb {{ background: #334155; border-radius: 99px; }}
-::-webkit-scrollbar-thumb:hover {{ background: #475569; }}
+/* Prevent dropdown text from overlapping caret arrow */
+.wrap-inner input[role="listbox"], .gradio-dropdown input {{
+    padding-right: 32px !important;
+    text-overflow: ellipsis !important;
+}}
 
-/* ==================== Top Studio Brand Bar ==================== */
+::-webkit-scrollbar {{ width: 7px; height: 7px; }}
+::-webkit-scrollbar-track {{ background: transparent; }}
+::-webkit-scrollbar-thumb {{ background: rgba(148, 163, 184, 0.32); border-radius: 99px; }}
+::-webkit-scrollbar-thumb:hover {{ background: rgba(148, 163, 184, 0.52); }}
+
+/* ==================== Floating macOS Pill Navbar (UI UX Pro Max Style) ==================== */
 .pf-topbar {{
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-xl);
+    gap: 14px;
     flex-wrap: wrap;
-    padding: var(--space-lg) var(--space-xl);
-    margin-bottom: var(--space-lg);
-    border-radius: var(--radius-lg);
-    background: linear-gradient(135deg, rgba(25, 33, 52, 0.96) 0%, rgba(15, 23, 42, 0.96) 100%);
-    border: 1px solid var(--color-border);
-    box-shadow: 0 8px 28px rgba(2, 6, 23, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    padding: 9px 16px;
+    margin-bottom: 10px;
+    border-radius: 18px;
+    background: var(--pf-glass-strong);
+    backdrop-filter: var(--pf-blur);
+    -webkit-backdrop-filter: var(--pf-blur);
+    border: 1px solid var(--pf-border);
+    box-shadow: var(--pf-shadow), var(--pf-highlight);
 }}
 .pf-brand {{
     display: flex;
     align-items: center;
-    gap: var(--space-lg);
+    gap: 10px;
 }}
 .pf-brand-title {{
-    font-size: 1.2rem;
+    font-size: 1.00rem;
     font-weight: 700;
-    letter-spacing: -0.025em;
-    color: #FFFFFF;
+    letter-spacing: -0.02em;
+    color: var(--pf-text);
     display: flex;
     align-items: center;
-    gap: var(--space-md);
-}}
-.pf-brand-sub {{
-    font-size: 0.8rem;
-    color: var(--color-muted-foreground);
-    margin-top: 2px;
+    gap: 8px;
+    white-space: nowrap;
 }}
 .pf-topbar-badges {{
     display: flex;
     align-items: center;
-    gap: var(--space-md);
+    gap: 8px;
     flex-wrap: wrap;
 }}
 
-/* ==================== Semantic Pills & Status Badges ==================== */
-.pf-pill {{
+/* Sun / Moon Theme Toggle Button */
+.pf-theme-btn {{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid var(--pf-border);
+    background: var(--pf-pill-bg);
+    color: var(--pf-text);
+    font-size: 0.74rem;
+    font-weight: 600;
+    box-shadow: var(--pf-highlight);
+    transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}}
+.pf-theme-btn:hover {{
+    border-color: var(--pf-border-hover);
+    background: var(--pf-glass-hover);
+}}
+.dark .pf-theme-btn .pf-ic-moon {{ display: none; }}
+.dark .pf-theme-btn .pf-ic-sun {{ display: inline-flex; }}
+.pf-light .pf-theme-btn .pf-ic-sun {{ display: none; }}
+.pf-light .pf-theme-btn .pf-ic-moon {{ display: inline-flex; }}
+.dark .pf-theme-lbl-dark {{ display: none; }}
+.dark .pf-theme-lbl-light {{ display: inline; }}
+.pf-light .pf-theme-lbl-light {{ display: none; }}
+.pf-light .pf-theme-lbl-dark {{ display: inline; }}
+
+/* ==================== Capability Pill Strip (UI UX Pro Max Floating Row) ==================== */
+.pf-cap-strip {{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin: 4px 0 14px 0;
+}}
+.pf-cap-pill {{
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 4px 10px;
+    padding: 4px 11px;
     border-radius: 999px;
-    font-size: 0.74rem;
+    font-size: 0.72rem;
     font-weight: 600;
-    letter-spacing: 0.02em;
-    border: 1px solid var(--color-border);
-    background: rgba(15, 23, 42, 0.72);
-    color: #E2E8F0;
+    background: var(--pf-glass);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--pf-border);
+    color: var(--pf-text);
+    box-shadow: var(--pf-highlight);
     white-space: nowrap;
-    font-variant-numeric: tabular-nums;
 }}
-.pf-pill-violet {{
-    background: rgba(124, 58, 237, 0.18);
-    border-color: rgba(167, 139, 250, 0.42);
-    color: #DDD6FE;
-}}
-.pf-pill-cyan {{
-    background: rgba(8, 145, 178, 0.18);
-    border-color: rgba(34, 211, 238, 0.42);
-    color: #A5F3FC;
-}}
-.pf-pill-emerald {{
-    background: rgba(34, 197, 94, 0.14);
-    border-color: rgba(74, 222, 128, 0.38);
-    color: #BBF7D0;
-}}
-.pf-pill-amber {{
-    background: rgba(245, 158, 11, 0.16);
-    border-color: rgba(251, 191, 36, 0.42);
-    color: #FDE68A;
-}}
-.pf-dot {{
-    width: 7px;
-    height: 7px;
+.pf-cap-dot {{
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
-    background: var(--color-emerald);
-    box-shadow: 0 0 8px rgba(34, 197, 94, 0.75);
+    flex-shrink: 0;
 }}
 
-/* ==================== Swiss Studio Navigation Bar (Vector Icons) ==================== */
-.pf-main-tabs [role="tablist"] {{
-    background: rgba(15, 23, 42, 0.92) !important;
-    border: 1px solid var(--color-border) !important;
-    border-radius: var(--radius-md) !important;
-    padding: 5px !important;
-    margin-bottom: var(--space-xl) !important;
-    gap: 4px !important;
-    box-shadow: 0 4px 16px rgba(2, 6, 23, 0.32);
+/* ==================== Signature UI UX Pro Max Studio Hero ==================== */
+.pf-studio-hero {{
+    text-align: center;
+    padding: 16px 20px 14px 20px;
+    margin-bottom: 14px;
 }}
+.pf-hero-wordmark {{
+    display: inline-block;
+    font-size: 2.25rem;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.12;
+    margin: 0 0 4px 0;
+    background: linear-gradient(90deg, #3B82F6 0%, #60A5FA 48%, #FB923C 82%, #F97316 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}}
+.pf-hero-heading {{
+    font-size: 1.45rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--pf-text);
+    margin: 0 0 8px 0;
+}}
+.pf-hero-sub {{
+    font-size: 0.87rem;
+    color: var(--pf-muted);
+    max-width: 640px;
+    margin: 0 auto;
+    line-height: 1.5;
+}}
+
+/* ==================== Semantic Glass Pills & Feature Tags ==================== */
+.pf-pill {{
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    border: 1px solid var(--pf-border);
+    background: var(--pf-pill-bg);
+    color: var(--pf-pill-text);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+}}
+.pf-pill-blue {{ background: var(--pf-pill-blue-bg); border-color: var(--pf-pill-blue-bd); color: var(--pf-pill-blue-tx); }}
+.pf-pill-violet {{ background: var(--pf-pill-violet-bg); border-color: var(--pf-pill-violet-bd); color: var(--pf-pill-violet-tx); }}
+.pf-pill-cyan {{ background: var(--pf-pill-cyan-bg); border-color: var(--pf-pill-cyan-bd); color: var(--pf-pill-cyan-tx); }}
+.pf-pill-emerald {{ background: var(--pf-pill-emerald-bg); border-color: var(--pf-pill-emerald-bd); color: var(--pf-pill-emerald-tx); }}
+.pf-pill-amber {{ background: var(--pf-pill-amber-bg); border-color: var(--pf-pill-amber-bd); color: var(--pf-pill-amber-tx); }}
+.pf-pill-solid {{
+    background: linear-gradient(180deg, #3B82F6 0%, #2563EB 100%);
+    border-color: rgba(96, 165, 250, 0.5);
+    color: #FFFFFF;
+    box-shadow: 0 2px 10px rgba(37, 99, 235, 0.35);
+}}
+.pf-dot {{
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--pf-emerald);
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.78);
+}}
+
+/* ==================== macOS Segmented Glass Navigation Bar ==================== */
+.pf-main-tabs [role="tablist"] {{
+    background: var(--pf-glass) !important;
+    backdrop-filter: var(--pf-blur) !important;
+    -webkit-backdrop-filter: var(--pf-blur) !important;
+    border: 1px solid var(--pf-border) !important;
+    border-radius: 14px !important;
+    padding: 5px !important;
+    margin-bottom: 14px !important;
+    gap: 4px !important;
+    box-shadow: var(--pf-shadow), var(--pf-highlight) !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+}}
+.pf-main-tabs [role="tablist"]::-webkit-scrollbar {{ display: none !important; }}
 .pf-main-tabs [role="tablist"] > button[role="tab"] {{
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
     border: 1px solid transparent !important;
-    border-radius: 8px !important;
-    padding: 8px 13px !important;
-    font-size: 0.85rem !important;
+    border-radius: 10px !important;
+    padding: 7px 14px !important;
+    font-size: 0.82rem !important;
     font-weight: 600 !important;
     letter-spacing: -0.01em !important;
-    color: var(--color-muted-foreground) !important;
+    color: var(--pf-muted) !important;
     background: transparent !important;
-    transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast) !important;
+    transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast) !important;
 }}
 .pf-main-tabs [role="tablist"] > button[role="tab"]:hover {{
-    color: #FFFFFF !important;
-    background: rgba(255, 255, 255, 0.05) !important;
+    color: var(--pf-text) !important;
+    background: var(--pf-glass-subtle) !important;
 }}
 .pf-main-tabs [role="tablist"] > button[role="tab"][aria-selected="true"],
 .pf-main-tabs [role="tablist"] > button[role="tab"].selected {{
-    color: #FFFFFF !important;
-    background: linear-gradient(135deg, rgba(124, 58, 237, 0.28) 0%, rgba(8, 145, 178, 0.22) 100%) !important;
-    border-color: rgba(167, 139, 250, 0.45) !important;
-    box-shadow: inset 0 -2px 0 var(--color-accent-bright) !important;
+    color: var(--pf-tab-active-text) !important;
+    background: var(--pf-tab-active-bg) !important;
+    border-color: var(--pf-border-hover) !important;
+    box-shadow: var(--pf-tab-active-shadow) !important;
 }}
 .pf-main-tabs [role="tablist"] > button[role="tab"].selected::after {{ display: none !important; }}
+.pf-main-tabs .overflow-menu {{ display: none !important; }}
 
 {_TAB_ICON_CSS}
 
-@media (max-width: 1180px) {{
-    .pf-main-tabs [role="tablist"] > button[role="tab"] {{
-        padding: 7px 9px !important;
-        font-size: 0.80rem !important;
-    }}
-}}
-
-/* ==================== Swiss Panels & Section Headers ==================== */
+/* ==================== Frosted Glass Panels & Section Headers ==================== */
 .pf-panel {{
-    background: var(--color-card) !important;
-    border: 1px solid var(--color-border) !important;
-    border-radius: var(--radius-lg) !important;
-    padding: var(--space-xl) !important;
-    box-shadow: 0 6px 24px rgba(2, 6, 23, 0.34) !important;
+    background: var(--pf-glass) !important;
+    backdrop-filter: var(--pf-blur) !important;
+    -webkit-backdrop-filter: var(--pf-blur) !important;
+    border: 1px solid var(--pf-border) !important;
+    border-radius: var(--pf-radius-lg) !important;
+    padding: 18px 20px !important;
+    box-shadow: var(--pf-shadow), var(--pf-highlight) !important;
 }}
 .pf-section-head {{
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: var(--space-lg);
-    padding-bottom: var(--space-md);
-    border-bottom: 1px solid var(--color-border);
+    gap: 10px;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--pf-border);
 }}
 .pf-section-head-main {{
     display: flex;
-    align-items: flex-start;
-    gap: var(--space-md);
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
 }}
 .pf-section-ic {{
     width: 32px;
     height: 32px;
-    border-radius: 8px;
+    border-radius: 10px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: rgba(8, 145, 178, 0.14);
-    border: 1px solid rgba(34, 211, 238, 0.28);
-    color: var(--color-accent-bright);
+    background: var(--pf-accent-soft);
+    border: 1px solid var(--pf-pill-blue-bd);
+    color: var(--pf-accent-bright);
     flex-shrink: 0;
-    margin-top: 1px;
 }}
 .pf-section-title {{
-    font-size: 0.98rem;
-    font-weight: 600;
+    font-size: 0.96rem;
+    font-weight: 700;
     letter-spacing: -0.015em;
-    color: #F8FAFC;
-    display: flex;
-    align-items: center;
-    gap: var(--space-md);
-    flex-wrap: wrap;
+    color: var(--pf-text);
+    white-space: nowrap;
 }}
 .pf-section-sub {{
-    font-size: 0.81rem;
-    color: var(--color-muted-foreground);
+    font-size: 0.77rem;
+    color: var(--pf-muted);
     margin-top: 2px;
-    line-height: 1.4;
+    line-height: 1.35;
 }}
 
-/* ==================== Dashboard Hero & Telemetry KPI Grid ==================== */
-.pf-hero {{
-    padding: var(--space-2xl);
-    border-radius: var(--radius-lg);
-    background:
-        radial-gradient(580px 220px at 96% 12%, rgba(8, 145, 178, 0.20), transparent 68%),
-        radial-gradient(500px 220px at 6% 90%, rgba(124, 58, 237, 0.18), transparent 68%),
-        linear-gradient(135deg, #192134 0%, #0F172A 100%);
-    border: 1px solid var(--color-border);
-    box-shadow: 0 10px 30px rgba(2, 6, 23, 0.42);
-    margin-bottom: var(--space-lg);
-}}
-.pf-hero-eyebrow {{
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.72rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--color-accent-bright);
-    margin-bottom: var(--space-md);
-}}
-.pf-hero h2 {{
-    margin: 0 0 var(--space-md) 0;
-    font-size: 1.6rem;
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    background: linear-gradient(90deg, #FFFFFF 0%, #CBD5E1 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-}}
-.pf-hero p {{
-    margin: 0;
-    font-size: 0.90rem;
-    color: #CBD5E1;
-    max-width: 780px;
-    line-height: 1.55;
-}}
-
+/* ==================== Centered UI UX Pro Max Glass Stat Cards ==================== */
 .pf-kpi-grid {{
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--space-lg);
-    margin: var(--space-sm) 0 var(--space-lg) 0;
+    gap: 12px;
+    margin: 0 0 14px 0;
 }}
-@media (max-width: 1080px) {{
+@media (max-width: 760px) {{
     .pf-kpi-grid {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
 }}
-@media (max-width: 600px) {{
+@media (max-width: 460px) {{
     .pf-kpi-grid {{ grid-template-columns: 1fr; }}
 }}
 .pf-kpi {{
-    background: var(--color-card);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    padding: var(--space-xl);
-    transition: border-color var(--transition-fast), background-color var(--transition-fast);
-    box-shadow: 0 4px 16px rgba(2, 6, 23, 0.28);
+    background: var(--pf-glass);
+    backdrop-filter: var(--pf-blur);
+    -webkit-backdrop-filter: var(--pf-blur);
+    border: 1px solid var(--pf-border);
+    border-radius: var(--pf-radius-lg);
+    padding: 16px 16px 14px 16px;
+    text-align: center;
+    box-shadow: var(--pf-shadow), var(--pf-highlight);
+    transition: border-color var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast);
 }}
 .pf-kpi:hover {{
-    border-color: rgba(34, 211, 238, 0.36);
-    background: #1D263B;
+    border-color: var(--pf-border-hover);
+    background: var(--pf-glass-hover);
+    box-shadow: var(--pf-shadow-hover), var(--pf-highlight);
+}}
+.pf-kpi-ic {{
+    width: 30px;
+    height: 30px;
+    margin: 0 auto 8px auto;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--pf-accent-soft);
+    color: var(--pf-accent-bright);
+}}
+.pf-kpi-value {{
+    font-size: 1.32rem;
+    font-weight: 800;
+    color: var(--pf-accent-bright);
+    letter-spacing: -0.025em;
+    line-height: 1.18;
+    font-variant-numeric: tabular-nums;
 }}
 .pf-kpi-label {{
-    display: flex;
-    align-items: center;
-    gap: 7px;
     font-size: 0.72rem;
-    font-weight: 600;
+    font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: var(--color-muted-foreground);
-    margin-bottom: var(--space-md);
-}}
-.pf-kpi-label svg {{ color: var(--color-accent-bright); }}
-.pf-kpi-value {{
-    font-size: 1.24rem;
-    font-weight: 700;
-    color: #FFFFFF;
-    letter-spacing: -0.02em;
-    line-height: 1.25;
-    font-variant-numeric: tabular-nums;
+    color: var(--pf-text);
+    margin-top: 4px;
 }}
 .pf-kpi-sub {{
-    font-size: 0.78rem;
-    color: var(--color-muted-foreground);
-    margin-top: 6px;
-    font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace;
+    font-size: 0.72rem;
+    color: var(--pf-muted);
+    margin-top: 4px;
+    font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }}
 .pf-bar {{
-    height: 6px;
+    height: 4px;
     border-radius: 99px;
-    background: #0F172A;
+    background: var(--pf-bar-track);
     margin-top: 10px;
     overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.06);
 }}
 .pf-bar-fill {{
     height: 100%;
     border-radius: 99px;
-    background: linear-gradient(90deg, #7C3AED 0%, #0891B2 60%, #22D3EE 100%);
-    transition: width 300ms ease;
+    background: linear-gradient(90deg, #3B82F6 0%, #06B6D4 100%);
+    transition: width 260ms ease;
 }}
 
-/* ==================== Swiss Model Cards Grid ==================== */
+/* ==================== UI UX Pro Max Style Model Cards (Blue Tag Pills) ==================== */
 .pf-model-grid {{
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-lg);
-    margin-bottom: var(--space-md);
+    gap: 12px;
 }}
-@media (max-width: 1120px) {{
+@media (max-width: 1040px) {{
     .pf-model-grid {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
 }}
-@media (max-width: 680px) {{
+@media (max-width: 640px) {{
     .pf-model-grid {{ grid-template-columns: 1fr; }}
 }}
 .pf-model-card {{
-    background: #131B2E;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    padding: var(--space-xl);
+    background: var(--pf-glass-subtle);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid var(--pf-border);
+    border-radius: 16px;
+    padding: 16px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: var(--space-lg);
-    transition: border-color var(--transition-fast), background-color var(--transition-fast);
+    gap: 12px;
+    box-shadow: var(--pf-highlight);
+    transition: border-color var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast);
 }}
 .pf-model-card:hover {{
-    border-color: rgba(167, 139, 250, 0.45);
-    background: #172138;
+    border-color: var(--pf-border-hover);
+    background: var(--pf-glass-hover);
+    box-shadow: var(--pf-shadow-hover), var(--pf-highlight);
 }}
 .pf-model-card.is-downloaded {{
-    border-color: rgba(34, 197, 94, 0.34);
+    border-color: var(--pf-pill-emerald-bd);
 }}
 .pf-model-top {{
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: var(--space-md);
+    gap: 8px;
 }}
 .pf-model-name {{
-    font-size: 0.95rem;
+    font-size: 0.92rem;
     font-weight: 700;
-    color: #F8FAFC;
-    line-height: 1.3;
+    color: var(--pf-text);
+    line-height: 1.25;
 }}
 .pf-model-key {{
-    font-family: 'Cascadia Code', Consolas, monospace;
-    font-size: 0.74rem;
-    color: var(--color-muted-foreground);
-    margin-top: 3px;
+    font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+    font-size: 0.71rem;
+    color: var(--pf-muted);
+    margin-top: 2px;
 }}
 .pf-model-desc {{
-    font-size: 0.82rem;
-    color: #CBD5E1;
+    font-size: 0.79rem;
+    color: var(--pf-muted);
     line-height: 1.45;
+    margin-top: 8px;
+}}
+.pf-model-tags {{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
 }}
 .pf-model-meta {{
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-md);
-    flex-wrap: nowrap;
-    padding-top: var(--space-md);
-    border-top: 1px solid var(--color-border);
-    font-size: 0.76rem;
-    color: var(--color-muted-foreground);
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--pf-border);
+    font-size: 0.74rem;
+    color: var(--pf-muted);
     font-variant-numeric: tabular-nums;
 }}
 .pf-model-lic {{
@@ -723,191 +908,211 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 
 /* ==================== Empty States & Semantic Callouts ==================== */
 .pf-empty {{
-    padding: var(--space-2xl) var(--space-xl);
-    border-radius: var(--radius-md);
-    border: 1px dashed rgba(148, 163, 184, 0.28);
-    background: rgba(15, 23, 42, 0.55);
+    padding: 28px 16px;
+    border-radius: 14px;
+    border: 1px dashed var(--pf-border);
+    background: var(--pf-glass-subtle);
     text-align: center;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
 }}
 .pf-empty-ic {{
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
     border-radius: 12px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: rgba(124, 58, 237, 0.14);
-    border: 1px solid rgba(167, 139, 250, 0.30);
-    color: var(--color-primary-bright);
-    margin-bottom: 4px;
+    background: var(--pf-accent-soft);
+    color: var(--pf-accent-bright);
+    margin-bottom: 2px;
 }}
-.pf-empty-title {{
-    font-size: 0.94rem;
-    font-weight: 600;
-    color: #F8FAFC;
-}}
-.pf-empty-desc {{
-    font-size: 0.82rem;
-    color: var(--color-muted-foreground);
-    max-width: 440px;
-    line-height: 1.5;
-}}
-.pf-empty-hint {{
-    margin-top: 4px;
-    font-size: 0.76rem;
-    color: var(--color-accent-bright);
-    font-family: 'Cascadia Code', Consolas, monospace;
-}}
+.pf-empty-title {{ font-size: 0.92rem; font-weight: 700; color: var(--pf-text); }}
+.pf-empty-desc {{ font-size: 0.79rem; color: var(--pf-muted); }}
+.pf-empty-hint {{ font-size: 0.73rem; color: var(--pf-accent-bright); font-family: 'JetBrains Mono', Consolas, monospace; }}
 
 .pf-callout {{
     display: flex;
     align-items: flex-start;
-    gap: var(--space-md);
-    padding: var(--space-lg) var(--space-xl);
-    border-radius: var(--radius-md);
-    font-size: 0.83rem;
-    line-height: 1.5;
-    margin: var(--space-md) 0;
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: 12px;
+    font-size: 0.80rem;
+    line-height: 1.45;
+    margin: 6px 0;
+    backdrop-filter: blur(14px);
 }}
 .pf-callout-ic {{ flex-shrink: 0; margin-top: 2px; }}
-.pf-callout-info {{
-    background: rgba(8, 145, 178, 0.12);
-    border: 1px solid rgba(34, 211, 238, 0.30);
-    color: #E0F2FE;
-}}
-.pf-callout-info .pf-callout-ic {{ color: var(--color-accent-bright); }}
-.pf-callout-success {{
-    background: rgba(34, 197, 94, 0.12);
-    border: 1px solid rgba(74, 222, 128, 0.32);
-    color: #DCFCE7;
-}}
-.pf-callout-success .pf-callout-ic {{ color: var(--color-emerald); }}
-.pf-callout-warning {{
-    background: rgba(245, 158, 11, 0.12);
-    border: 1px solid rgba(251, 191, 36, 0.34);
-    color: #FEF3C7;
-}}
-.pf-callout-warning .pf-callout-ic {{ color: var(--color-amber); }}
-.pf-callout-error {{
-    background: rgba(220, 38, 38, 0.14);
-    border: 1px solid rgba(248, 113, 113, 0.42);
-    color: #FEE2E2;
-}}
-.pf-callout-error .pf-callout-ic {{ color: #F87171; }}
+.pf-callout-info {{ background: var(--pf-pill-blue-bg); border: 1px solid var(--pf-pill-blue-bd); color: var(--pf-text); }}
+.pf-callout-info .pf-callout-ic {{ color: var(--pf-accent-bright); }}
+.pf-callout-success {{ background: var(--pf-pill-emerald-bg); border: 1px solid var(--pf-pill-emerald-bd); color: var(--pf-text); }}
+.pf-callout-success .pf-callout-ic {{ color: var(--pf-emerald); }}
+.pf-callout-warning {{ background: var(--pf-pill-amber-bg); border: 1px solid var(--pf-pill-amber-bd); color: var(--pf-text); }}
+.pf-callout-warning .pf-callout-ic {{ color: var(--pf-amber); }}
+.pf-callout-error {{ background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.36); color: var(--pf-text); }}
+.pf-callout-error .pf-callout-ic {{ color: #EF4444; }}
 
-/* ==================== Buttons, Inputs & Alignment Helpers ==================== */
+/* ==================== Apple / Pro Max Buttons & Crisp 2-Column Action Tiles ==================== */
 button.primary {{
     font-weight: 600 !important;
-    letter-spacing: 0.01em !important;
-    box-shadow: 0 4px 16px rgba(124, 58, 237, 0.34) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 6px 20px rgba(37, 99, 235, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
     transition: background-color var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast) !important;
 }}
 button.primary:hover {{
-    box-shadow: 0 6px 22px rgba(124, 58, 237, 0.50) !important;
+    box-shadow: 0 10px 26px rgba(37, 99, 235, 0.50), inset 0 1px 0 rgba(255, 255, 255, 0.34) !important;
 }}
 button.secondary {{
-    transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast) !important;
+    border-radius: 12px !important;
+    backdrop-filter: blur(16px) !important;
+    -webkit-backdrop-filter: blur(16px) !important;
+    box-shadow: var(--pf-highlight) !important;
+    transition: background-color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast) !important;
+}}
+.pf-light button.secondary {{
+    border-color: rgba(15, 23, 42, 0.18) !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
 }}
 button.secondary:hover {{
-    border-color: rgba(34, 211, 238, 0.45) !important;
+    border-color: var(--pf-border-hover) !important;
+    box-shadow: var(--pf-shadow-hover), var(--pf-highlight) !important;
 }}
 
-.pf-align-row {{
-    align-items: center !important;
-}}
-.pf-align-row button {{
-    height: 44px !important;
-    min-width: 96px !important;
-}}
-.pf-no-timer .meta-text, .pf-no-timer .eta-bar {{
-    display: none !important;
-}}
-.pf-chip {{
-    flex-wrap: wrap !important;
-    gap: 6px !important;
-}}
+.pf-align-row {{ align-items: flex-end !important; }}
+.pf-align-row button {{ height: 40px !important; min-width: 78px !important; }}
+.pf-no-timer .meta-text, .pf-no-timer .eta-bar {{ display: none !important; }}
+
+.pf-chip {{ flex-wrap: wrap !important; gap: 6px !important; }}
 .pf-chip button {{
-    font-size: 0.78rem !important;
-    padding: 6px 12px !important;
+    font-size: 0.74rem !important;
+    padding: 4px 11px !important;
     border-radius: 999px !important;
-    min-width: 96px !important;
+    min-width: 70px !important;
     white-space: nowrap !important;
+}}
+
+/* Keep Quick Launch 2-column rows strictly side-by-side even at 900px width */
+.pf-action-hero {{
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+}}
+.pf-action-hero > *, .pf-action-card > * {{
+    min-width: 0 !important;
+    width: 100% !important;
+}}
+.pf-action-hero button {{
+    height: 46px !important;
+    font-size: 0.86rem !important;
+    font-weight: 600 !important;
+    white-space: nowrap !important;
+    padding: 0 10px !important;
+}}
+.pf-action-card {{
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
 }}
 .pf-action-card button {{
-    height: 48px !important;
+    height: 42px !important;
+    font-size: 0.82rem !important;
     font-weight: 600 !important;
-    border-radius: var(--radius-md) !important;
-    text-align: center !important;
-    justify-content: center !important;
     white-space: nowrap !important;
-}}
-.pf-action-sub button {{
-    min-height: 36px !important;
-    border-radius: 8px !important;
+    padding: 0 10px !important;
 }}
 
 textarea, input[type="text"], input[type="number"] {{
+    border-radius: 10px !important;
     transition: border-color var(--transition-fast), box-shadow var(--transition-fast) !important;
 }}
 textarea:focus, input[type="text"]:focus, input[type="number"]:focus {{
-    box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.24) !important;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22) !important;
 }}
 
-/* Canvas Gallery & Status / Metadata Cards */
+/* ==================== Artwork Gallery & Frosted Corner Pills ==================== */
 .pf-canvas-gallery {{
-    border-radius: var(--radius-md) !important;
-    border: 1px solid var(--color-border) !important;
-    background: #0B1120 !important;
+    border-radius: 14px !important;
+    border: 1px solid var(--pf-border) !important;
+    background: var(--pf-glass-subtle) !important;
     overflow: hidden;
 }}
+.pf-canvas-gallery .grid-wrap {{
+    overflow-x: hidden !important;
+}}
+.pf-recent-gallery .grid-container {{
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+}}
 .pf-canvas-gallery .thumbnail-item {{
-    border-radius: 8px !important;
-    border: 1px solid var(--color-border) !important;
-    transition: border-color var(--transition-fast) !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    border-radius: 14px !important;
+    border: 1px solid var(--pf-border) !important;
+    overflow: hidden !important;
+    box-shadow: 0 6px 18px rgba(2, 6, 23, 0.16) !important;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast) !important;
 }}
 .pf-canvas-gallery .thumbnail-item:hover {{
-    border-color: var(--color-accent-bright) !important;
+    border-color: var(--pf-border-hover) !important;
+    box-shadow: 0 10px 26px rgba(37, 99, 235, 0.24) !important;
+}}
+.pf-canvas-gallery .thumbnail-item img {{
+    transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+}}
+.pf-canvas-gallery .thumbnail-item:hover img {{
+    transform: scale(1.03) !important;
+}}
+.pf-canvas-gallery .caption-label {{
+    background: rgba(15, 23, 42, 0.64) !important;
+    backdrop-filter: blur(12px) saturate(160%) !important;
+    -webkit-backdrop-filter: blur(12px) saturate(160%) !important;
+    color: #F8FAFC !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.14) !important;
+    font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace !important;
+    font-size: 0.72rem !important;
+    font-weight: 600 !important;
+    padding: 4px 8px !important;
 }}
 
 .pf-status-bar {{
-    padding: 10px 14px;
-    border-radius: var(--radius-md);
-    background: #111827;
-    border: 1px solid var(--color-border);
-    font-size: 0.85rem;
-    color: #E2E8F0;
+    padding: 9px 13px;
+    border-radius: 11px;
+    background: var(--pf-glass-subtle);
+    border: 1px solid var(--pf-border);
+    font-size: 0.80rem;
+    color: var(--pf-text);
     font-variant-numeric: tabular-nums;
 }}
 .pf-meta-card {{
-    background: #131B2E;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    padding: var(--space-xl);
-    font-size: 0.84rem;
-    line-height: 1.55;
-    color: #E2E8F0;
+    background: var(--pf-glass-subtle);
+    border: 1px solid var(--pf-border);
+    border-radius: 12px;
+    padding: 13px 15px;
+    font-size: 0.81rem;
+    line-height: 1.5;
+    color: var(--pf-text);
 }}
 .pf-meta-card code {{
-    background: #0B1120;
-    padding: 2px 6px;
+    background: var(--pf-code-bg);
+    padding: 1px 5px;
     border-radius: 5px;
-    font-size: 0.78rem;
-    color: #A5F3FC;
+    font-size: 0.74rem;
+    color: var(--pf-code-text);
 }}
 
 .progress-bar {{
-    background: linear-gradient(90deg, #7C3AED 0%, #0891B2 60%, #22D3EE 100%) !important;
+    background: linear-gradient(90deg, #3B82F6 0%, #F97316 100%) !important;
 }}
 .accordion > .label-wrap {{
     font-weight: 600 !important;
-    color: #F1F5F9 !important;
+    font-size: 0.82rem !important;
+    color: var(--pf-text) !important;
 }}
 
-/* Respect OS reduced-motion preference (MASTER.md checklist) */
 @media (prefers-reduced-motion: reduce) {{
     *, *::before, *::after {{
         transition-duration: 0.01ms !important;

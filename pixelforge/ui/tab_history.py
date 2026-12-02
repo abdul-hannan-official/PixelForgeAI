@@ -22,93 +22,86 @@ def build_history_tab(state: AppState) -> dict:
     with gr.Column(elem_classes=["pf-panel"]):
         gr.HTML(
             section_header(
-                "Image History & Recipe Archive",
-                "Search saved PNGs, filter favorites, export copies, or recover embedded parameters",
+                "Creation History",
+                subtitle="Search saved local PNGs, filter favorites & inspect embedded recipes",
+                badge="SQLite",
                 icon="history",
+                badge_tone="blue",
             )
         )
         with gr.Row(elem_classes=["pf-align-row"]):
-            search_box = gr.Textbox(
-                label="Search History",
-                placeholder="Filter by prompt, negative prompt, or model key...",
-                scale=5,
-            )
-            fav_only = gr.Checkbox(label="Favorites Only", value=False, scale=1)
+            search_box = gr.Textbox(label="Search", placeholder="Filter prompt or model...", scale=5)
+            fav_only = gr.Checkbox(label="Favorites", value=False, scale=1)
             refresh_btn = gr.Button("Refresh", variant="secondary", scale=1)
 
     with gr.Row(equal_height=False):
         with gr.Column(scale=7, elem_classes=["pf-panel"]):
             gallery = gr.Gallery(
-                label="Saved Generations",
+                label="History",
                 show_label=False,
                 columns=4,
-                height=520,
+                height=560,
                 object_fit="cover",
-                elem_classes=["pf-canvas-gallery"],
+                elem_classes=["pf-canvas-gallery", "pf-recent-gallery"],
             )
         with gr.Column(scale=5, elem_classes=["pf-panel"]):
-            gr.HTML(section_header("Selected Image Inspector", "Generation recipe and local file controls", icon="info"))
-            details_md = gr.Markdown(
-                "**No image selected.** Click any thumbnail on the left to inspect its prompt, seed, sampler, and file actions.",
-                elem_classes=["pf-meta-card"],
+            gr.HTML(
+                section_header(
+                    "Recipe Inspector",
+                    subtitle="Prompt, seed, sampler & local file actions",
+                    icon="info",
+                    badge_tone="blue",
+                )
             )
+            details_md = gr.Markdown("Select an image.", elem_classes=["pf-meta-card"])
             with gr.Row():
-                fav_btn = gr.Button("Toggle Favorite", size="sm", variant="secondary")
+                fav_btn = gr.Button("Favorite", size="sm", variant="secondary")
                 save_btn = gr.DownloadButton("Save Copy", size="sm", variant="secondary", interactive=False)
-                open_folder_btn = gr.Button("Open Folder", size="sm", variant="secondary")
+                open_folder_btn = gr.Button("Folder", size="sm", variant="secondary")
                 del_btn = gr.Button("Delete", size="sm", variant="stop")
             folder_msg = gr.Markdown("", elem_classes=["pf-status-bar"], visible=False)
 
-            with gr.Accordion("PNG Metadata Inspector (drop any PixelForge PNG)", open=False):
-                inspect_img = gr.Image(label="Drop a PixelForge PNG", type="filepath", height=180)
-                inspect_out = gr.Code(label="Embedded Generation Parameters", language="json")
+            with gr.Accordion("PNG Metadata Inspector", open=False):
+                inspect_img = gr.Image(label="PNG File", type="filepath", height=160)
+                inspect_out = gr.Code(label="Parameters", language="json")
 
     def _load(search: str, fav: bool):
         items = state.history.list(search=(search or "").strip(), favorites_only=bool(fav), limit=200)
         gal = [(it.path, it.caption) for it in items]
-        if items:
-            summary = f"Showing **{len(items)}** image(s) (total indexed: {state.history.count()}). Select a thumbnail to inspect its parameters."
-        elif search or fav:
-            summary = f"No images match your current filter (total indexed: {state.history.count()}). Clear the search box or disable Favorites Only."
-        else:
-            summary = "No saved generations yet. Open the **Generate** tab to create your first image."
+        summary = f"**{len(items)}** / {state.history.count()} images" if items else "No matching images."
         return gal, [it.id for it in items], summary, None
 
     def _on_select(evt: gr.SelectData, ids: list[int]):
         if not ids or evt.index >= len(ids):
-            return None, None, "**No image selected.**", gr.update(value=None, interactive=False)
+            return None, None, "Select an image.", gr.update(value=None, interactive=False)
         item_id = ids[evt.index]
         it = state.history.get(item_id)
         if not it:
-            return None, None, "Item no longer exists on disk.", gr.update(value=None, interactive=False)
-        ts = datetime.fromtimestamp(it.created).strftime("%Y-%m-%d %H:%M:%S")
-        star = "Favorited" if it.favorite else "Standard"
+            return None, None, "File missing.", gr.update(value=None, interactive=False)
+        ts = datetime.fromtimestamp(it.created).strftime("%Y-%m-%d %H:%M")
+        star = "★" if it.favorite else ""
         md = (
-            f"### #{it.id} · {star}\n"
-            f"- **Created:** {ts}\n"
-            f"- **Prompt:** {it.prompt}\n"
-            f"- **Negative:** {it.negative or '_(none)_'}\n"
-            f"- **Mode / Model:** `{it.mode}` / `{it.model}`\n"
-            f"- **Dimensions:** {it.width}×{it.height} · **Steps:** {it.steps} · **CFG:** {it.guidance}\n"
-            f"- **Sampler:** `{it.sampler}` · **Seed:** `{it.seed}` · **Time:** {it.seconds:.1f}s\n"
-            f"- **File:** `{it.path}`"
+            f"**#{it.id} {star}** · {ts}\n\n"
+            f"**Prompt:** {it.prompt}\n\n"
+            f"**Negative:** {it.negative or '—'}\n\n"
+            f"`{it.mode}` · `{it.model}` · {it.width}×{it.height} · {it.steps} st · CFG {it.guidance} · `{it.sampler}` · Seed `{it.seed}` · {it.seconds:.1f}s"
         )
         exists = Path(it.path).is_file()
         return item_id, it.path, md, gr.update(value=it.path if exists else None, interactive=exists)
 
     def _toggle_fav(item_id, search, fav):
         if item_id is None:
-            raise gr.Error("Select an image in the gallery first.")
+            raise gr.Error("Select an image first.")
         is_fav = state.history.toggle_favorite(int(item_id))
         gal, ids, _, _ = _load(search, fav)
-        return gal, ids, f"Item #{item_id} {'added to' if is_fav else 'removed from'} favorites."
+        return gal, ids, f"#{item_id} {'favorited' if is_fav else 'unfavorited'}."
 
     def _delete_item(item_id, search, fav):
         if item_id is None:
-            raise gr.Error("Select an image in the gallery first.")
+            raise gr.Error("Select an image first.")
         state.history.delete(int(item_id), delete_file=True)
         gal, ids, summary, _ = _load(search, fav)
-        return gal, ids, f"Deleted item #{item_id}. {summary}", None, None, gr.update(value=None, interactive=False)
+        return gal, ids, f"Deleted #{item_id} · {summary}", None, None, gr.update(value=None, interactive=False)
 
     def _open_folder(sel_path):
         target = Path(sel_path).parent if sel_path and Path(sel_path).exists() else PATHS.outputs
@@ -116,18 +109,16 @@ def build_history_tab(state: AppState) -> dict:
         try:
             if hasattr(os, "startfile"):
                 os.startfile(str(target))
-                return gr.update(value=f"Opened `{target}` in File Explorer.", visible=True)
+                return gr.update(value=f"Opened `{target}`", visible=True)
         except Exception as exc:
-            return gr.update(value=f"Folder path: `{target}` ({exc})", visible=True)
-        return gr.update(value=f"Folder path: `{target}`", visible=True)
+            return gr.update(value=f"`{target}` ({exc})", visible=True)
+        return gr.update(value=f"`{target}`", visible=True)
 
     def _inspect_png(path):
         if not path:
             return ""
         meta = read_png_params(path)
-        if not meta:
-            return json.dumps({"note": "No PixelForge metadata found in this PNG."}, indent=2)
-        return json.dumps(meta, indent=2)
+        return json.dumps(meta or {"note": "No PixelForge metadata"}, indent=2)
 
     refresh_btn.click(_load, inputs=[search_box, fav_only], outputs=[gallery, items_state, details_md, selected_id_state])
     search_box.submit(_load, inputs=[search_box, fav_only], outputs=[gallery, items_state, details_md, selected_id_state])

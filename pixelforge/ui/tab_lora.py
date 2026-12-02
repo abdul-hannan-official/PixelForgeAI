@@ -10,13 +10,13 @@ from ..config import PATHS
 from ..models import manager
 from ..training.lora import LoRAConfig, LoRATrainer
 from .state import AppState
-from .theme import section_header, status_callout
+from .theme import section_header
 
 
 def _lora_table() -> list[list]:
     loras = manager.list_loras()
     if not loras:
-        return [["—", "—", "0.0 MB", f"Exported adapters appear in {PATHS.lora / 'trained'}"]]
+        return [["—", "—", "0.0 MB", "None"]]
     rows = []
     for lo in loras:
         mb = lo.path.stat().st_size / 1024**2 if lo.path.is_file() else 0.0
@@ -29,104 +29,69 @@ def build_lora_tab(state: AppState) -> dict:
         with gr.Column(scale=5, elem_classes=["pf-panel"]):
             gr.HTML(
                 section_header(
-                    "LoRA Fine-Tuning Studio",
-                    "Cached VAE latents & CLIP embeddings + frozen fp16 UNet (~2.15 GB VRAM)",
-                    badge="4 GB Optimized",
+                    "LoRA Studio",
+                    subtitle="4 GB VRAM cached-latent SD 1.5 style & concept adapter trainer",
+                    badge="4 GB Safe",
                     icon="lora",
-                    badge_tone="cyan",
+                    badge_tone="blue",
                 )
             )
-            gr.HTML(
-                status_callout(
-                    "info",
-                    "Dataset Format",
-                    "Place 5–30 images in a local folder with optional matching .txt caption files. "
-                    "Both 384×384 and 512×512 fit inside 4 GB VRAM with gradient checkpointing.",
-                )
-            )
-            run_name = gr.Textbox(
-                value="my_style_lora",
-                label="LoRA Adapter Name",
-                info="Exported as <name>.safetensors into the LoRA folder.",
-            )
+            run_name = gr.Textbox(value="my_style_lora", label="Adapter Name")
             data_dir = gr.Textbox(
                 value="",
-                placeholder=f"e.g. {PATHS.datasets / 'my_style'}",
-                label="Training Images Folder",
+                placeholder=str(PATHS.datasets / "my_style"),
+                label="Images Folder",
             )
-            prompt = gr.Textbox(
-                value="a photo in sks style",
-                label="Default Instance Prompt",
-                info="Used for any image without a matching .txt sidecar caption.",
-            )
+            prompt = gr.Textbox(value="a photo in sks style", label="Instance Prompt")
             with gr.Row():
-                resolution = gr.Radio(
-                    choices=[384, 512],
-                    value=384,
-                    label="Resolution (px)",
-                    info="384px faster; 512px verified at 2.15 GB VRAM.",
-                )
-                rank = gr.Slider(
-                    4, 16, value=4, step=4,
-                    label="LoRA Rank",
-                    info="Rank 4 = ~0.8M params (~3 MB file); 8–16 for richer detail.",
-                )
+                resolution = gr.Radio(choices=[384, 512], value=384, label="Resolution")
+                rank = gr.Slider(4, 16, value=4, step=4, label="Rank")
             with gr.Row():
-                steps = gr.Number(value=150, precision=0, label="Optimizer Steps")
-                lr = gr.Number(value=1e-4, label="Learning Rate")
-            grad_accum = gr.Slider(
-                1, 8, value=4, step=1,
-                label="Gradient Accumulation (effective batch size)",
-                info="Accumulates micro-steps without increasing peak VRAM.",
-            )
+                steps = gr.Number(value=150, precision=0, label="Steps")
+                lr = gr.Number(value=1e-4, label="LR")
+            grad_accum = gr.Slider(1, 8, value=4, step=1, label="Grad Accum")
             with gr.Row():
-                start_btn = gr.Button("Start LoRA Training", variant="primary", scale=2)
+                start_btn = gr.Button("Start", variant="primary", scale=2)
                 stop_btn = gr.Button("Stop & Export", variant="stop", scale=1)
                 poll_btn = gr.Button("Refresh", variant="secondary", scale=1)
 
         with gr.Column(scale=7, elem_classes=["pf-panel"]):
             gr.HTML(
                 section_header(
-                    "Training Monitor & Loss",
-                    "Live step progress, min-SNR loss curve, and VRAM log",
+                    "Training Monitor",
+                    subtitle="Live loss curve, progress step count & training console",
                     icon="activity",
+                    badge_tone="blue",
                 )
             )
-            status_md = gr.Markdown(
-                "**Idle.** Select a training dataset folder on the left and click **Start LoRA Training**.",
-                elem_classes=["pf-status-bar"],
-            )
-            loss_img = gr.Image(label="LoRA Loss Curve", interactive=False, height=260)
-            logs_box = gr.Textbox(
-                label="LoRA Training Log",
-                placeholder="Precomputation status, step loss, and peak VRAM appear here during training...",
-                lines=8,
-                interactive=False,
-            )
+            status_md = gr.Markdown("Idle", elem_classes=["pf-status-bar"])
+            loss_img = gr.Image(label="Loss Curve", interactive=False, height=250)
+            logs_box = gr.Textbox(label="Log", lines=7, interactive=False)
 
     with gr.Column(elem_classes=["pf-panel"]):
         gr.HTML(
             section_header(
-                "LoRA Adapters & Checkpoints",
-                f"Adapters stored in {PATHS.lora} — immediately selectable in the Generate tab",
+                "Trained & Imported Adapters",
+                subtitle="Local .safetensors LoRA inventory ready for the Generate workspace",
                 icon="checkpoint",
+                badge_tone="blue",
             )
         )
         lora_df = gr.Dataframe(
-            headers=["Name", "Source", "Size", "File Path"],
+            headers=["Name", "Source", "Size", "Path"],
             value=_lora_table(),
             interactive=False,
         )
-        refresh_loras_btn = gr.Button("Refresh LoRA Checkpoints", size="sm", variant="secondary")
+        refresh_loras_btn = gr.Button("Refresh", size="sm", variant="secondary")
 
     def _start(r_name, d_dir, inst_p, res, rnk, st, ga, lr_val):
         job = state.lora_job
         if state.any_training_running():
-            raise gr.Error("Another training job is already running. Stop it before starting a new one.")
+            raise gr.Error("Stop active training first.")
         if not d_dir or not Path(d_dir.strip()).is_dir():
-            raise gr.Error("Enter an existing folder containing training images.")
+            raise gr.Error("Enter a valid images folder.")
         if not manager.is_downloaded("sd15"):
-            raise gr.Error("Download Stable Diffusion 1.5 (`sd15`) in the Models tab first.")
+            raise gr.Error("Download sd15 in Models first.")
 
         state.ensure_gpu_free_for_training()
         cfg = LoRAConfig(
@@ -177,27 +142,20 @@ def build_lora_tab(state: AppState) -> dict:
         job = state.lora_job
         if job.trainer is not None and job.running:
             job.trainer.request_stop()
-            job.append_log("Stop requested — exporting current LoRA after this step...")
+            job.append_log("Stopping & exporting...")
         return _poll()
 
     def _poll():
         job = state.lora_job
         if job.error:
-            st_txt = f"**Error:** {job.error} — check dataset folder and available VRAM, then retry."
+            st_txt = f"**Error:** {job.error}"
         elif job.running:
             pct = int(100 * job.last_step / max(1, job.total_steps))
-            st_txt = (
-                f"**Running** (`{job.phase}`) · Step **{job.last_step} / {job.total_steps}** ({pct}%) · "
-                f"Loss: `{job.last_loss:.4f}`"
-            )
+            st_txt = f"**Running** (`{job.phase}`) · {job.last_step}/{job.total_steps} ({pct}%) · Loss `{job.last_loss:.4f}`"
         elif job.phase in ("done", "stopped"):
-            st_txt = (
-                f"**{job.phase.capitalize()}** at step **{job.last_step} / {job.total_steps}** · "
-                f"Exported LoRA: `{job.checkpoint_path}`  \n"
-                "Click **Refresh** in the **Generate** tab to apply your trained LoRA."
-            )
+            st_txt = f"**{job.phase.capitalize()}** · {job.last_step}/{job.total_steps} · `{job.checkpoint_path}`"
         else:
-            st_txt = "**Idle.**"
+            st_txt = "Idle"
         l_img = job.loss_plot_path if job.loss_plot_path and Path(job.loss_plot_path).is_file() else None
         return st_txt, l_img, "\n".join(job.logs[-40:])
 

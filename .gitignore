@@ -1,28 +1,60 @@
-# Python
+# Python & virtual environments
 __pycache__/
 *.py[cod]
+*$py.class
 .venv/
+venv/
+env/
 .pytest_cache/
 *.egg-info/
+dist/
+build/
 
-# PixelForge data (kept outside git; leading slash catches root-level data dirs only)
-/data/
-/outputs/
+# Downloaded AI models & weights
 /models/
-/datasets/
-/checkpoints/
+/lora/
 *.safetensors
 *.ckpt
-*.bin
-*.pt
 *.pth
+*.pt
+*.bin
+*.onnx
 
-# Local config
-config.yaml
+# Training checkpoints, datasets & generated outputs (root-anchored so pixelforge/models/ stays tracked)
+/data/
+/outputs/
+/datasets/
+/checkpoints/
+history.db
+*.db-journal
+
+# Cache directories
+.cache/
+.hf_cache/
 .gradio/
+.mypy_cache/
+.ruff_cache/
 
-# OS / editor
+# Secrets, environment files & local config
+.env
+.env.*
+*.pem
+*.key
+*credentials*.json
+*secret*.json
+config.yaml
+
+# IDE, OS & local agent temporary files
 Thumbs.db
 .DS_Store
+Desktop.ini
+*.swp
+*.swo
+~$*
 .vscode/
 .idea/
+/.agents/
+
+# Local one-off scratch scripts containing machine-specific paths
+scripts/build_combined_presentation.py
+PixelForge_AI_Presentation_Package/pres_assets/
